@@ -56,6 +56,8 @@ services:
     environment:
       PORT: 4000
       DATABASE_URL: postgresql://chengta:chengta@postgres:5432/chengta
+      AUTH_PROVIDER: dev
+      AUTH_SESSION_SECRET: local-development-only-change-me
       KNOWLEDGE_PROVIDER: mock
     depends_on:
       postgres:

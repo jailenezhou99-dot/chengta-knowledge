@@ -20,6 +20,78 @@ paths:
                 properties:
                   status: { type: string, const: ok }
                   service: { type: string, const: api }
+  /api/auth/dev-users:
+    get:
+      operationId: listDevelopmentUsers
+      responses:
+        "200":
+          description: 仅开发环境可用的模拟账号
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/UserContext"
+  /api/auth/dev-login:
+    post:
+      operationId: developmentLogin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [userId]
+              properties:
+                userId: { type: string }
+      responses:
+        "201":
+          description: 登录成功并写入HttpOnly会话Cookie
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [user]
+                properties:
+                  user:
+                    $ref: "#/components/schemas/UserContext"
+        "403": { description: 生产环境禁用开发登录 }
+  /api/auth/me:
+    get:
+      operationId: getCurrentUser
+      responses:
+        "200":
+          description: 当前用户
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [user]
+                properties:
+                  user:
+                    $ref: "#/components/schemas/UserContext"
+        "401": { description: 未登录或会话失效 }
+  /api/auth/scopes/{departmentId}:
+    get:
+      operationId: getDepartmentScopes
+      parameters:
+        - in: path
+          name: departmentId
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: 当前用户在部门中的可查询范围
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DepartmentScopes"
+        "401": { description: 未登录或会话失效 }
+  /api/auth/logout:
+    post:
+      operationId: logout
+      responses:
+        "201": { description: 会话Cookie已清除 }
   /api/chat/messages:
     post:
       operationId: createChatMessage
@@ -62,6 +134,39 @@ paths:
         "204": { description: 已记录 }
 components:
   schemas:
+    DepartmentAccess:
+      type: object
+      required: [departmentId, maxLevel]
+      properties:
+        departmentId: { type: string }
+        maxLevel: { type: string, enum: [L1, L2, L3, L4] }
+        extraAuthorizedSpaceIds:
+          type: array
+          items: { type: string }
+    UserContext:
+      type: object
+      required: [id, email, name, homeDepartmentId, access]
+      properties:
+        id: { type: string }
+        email: { type: string }
+        name: { type: string }
+        homeDepartmentId: { type: string }
+        access:
+          type: array
+          items:
+            $ref: "#/components/schemas/DepartmentAccess"
+    DepartmentScopes:
+      type: object
+      required: [departmentId, maxLevel, allowedLevels, extraAuthorizedSpaceIds]
+      properties:
+        departmentId: { type: string }
+        maxLevel: { type: string, enum: [L1, L2, L3, L4] }
+        allowedLevels:
+          type: array
+          items: { type: string, enum: [L1, L2, L3, L4] }
+        extraAuthorizedSpaceIds:
+          type: array
+          items: { type: string }
     ChatRequest:
       type: object
       additionalProperties: false
