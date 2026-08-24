@@ -1,0 +1,43 @@
+import { randomUUID } from "node:crypto";
+import type { AiQuestionService } from "@chengta/ai";
+import { resolveAllowedLevels, type UserContext } from "@chengta/auth";
+import type { ChatRequest, ChatResponse } from "@chengta/shared";
+import { BadRequestException, Inject, Injectable } from "@nestjs/common";
+import { AI_QUESTION_SERVICE } from "./chat.tokens.js";
+
+@Injectable()
+export class ChatService {
+  constructor(
+    @Inject(AI_QUESTION_SERVICE)
+    private readonly ai: Pick<AiQuestionService, "answer">,
+  ) {}
+
+  async answer(user: UserContext, request: ChatRequest): Promise<ChatResponse> {
+    if (
+      !request ||
+      typeof request.sessionId !== "string" ||
+      !request.sessionId.trim() ||
+      typeof request.departmentId !== "string" ||
+      !request.departmentId.trim() ||
+      typeof request.question !== "string" ||
+      request.question.length > 1000
+    ) {
+      throw new BadRequestException("Invalid chat request");
+    }
+    const access = user.access.find((entry) => entry.departmentId === request.departmentId);
+    const maxVisibilityLevel = access?.maxLevel ?? "L1";
+    const cumulativeSpaces = resolveAllowedLevels(maxVisibilityLevel).map(
+      (level) => `${request.departmentId}-${level.toLowerCase()}`,
+    );
+    const allowedSpaceIds = [
+      ...new Set([...cumulativeSpaces, ...(access?.extraAuthorizedSpaceIds ?? [])]),
+    ];
+    const response = await this.ai.answer({
+      question: request.question,
+      departmentId: request.departmentId,
+      allowedSpaceIds,
+      maxVisibilityLevel,
+    });
+    return { answerId: randomUUID(), ...response };
+  }
+}

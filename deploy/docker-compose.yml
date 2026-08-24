@@ -58,7 +58,11 @@ services:
       DATABASE_URL: postgresql://chengta:chengta@postgres:5432/chengta
       AUTH_PROVIDER: dev
       AUTH_SESSION_SECRET: local-development-only-change-me
-      KNOWLEDGE_PROVIDER: mock
+      KNOWLEDGE_PROVIDER: ${KNOWLEDGE_PROVIDER:-mock}
+      SAAS_KNOWLEDGE_BASE_URL: ${SAAS_KNOWLEDGE_BASE_URL:-}
+      SAAS_KNOWLEDGE_BASE_API_KEY: ${SAAS_KNOWLEDGE_BASE_API_KEY:-}
+      SAAS_KNOWLEDGE_BASE_ID: ${SAAS_KNOWLEDGE_BASE_ID:-}
+      AI_PROVIDER_TIMEOUT_MS: ${AI_PROVIDER_TIMEOUT_MS:-10000}
     depends_on:
       postgres:
         condition: service_healthy
