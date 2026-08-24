@@ -42,9 +42,22 @@ function isSearchResult(value: unknown): value is SearchResult {
   );
 }
 
+function isAnswerSections(value: unknown): boolean {
+  return (
+    isObject(value) &&
+    isString(value.scenario) &&
+    isString(value.process) &&
+    isString(value.materials) &&
+    isString(value.standard) &&
+    isString(value.exceptions) &&
+    isString(value.contact)
+  );
+}
+
 function isProviderAnswer(value: unknown): value is ProviderAnswer {
   if (!isObject(value) || !isString(value.status) || !Array.isArray(value.citations)) return false;
   if (!answerStatuses.includes(value.status as (typeof answerStatuses)[number])) return false;
+  if (value.status === "answered" && !isAnswerSections(value.sections)) return false;
   return value.citations.every(
     (citation) =>
       isObject(citation) &&
@@ -115,7 +128,13 @@ export function createKnowledgeProvider(environment: ProviderEnvironment): Knowl
   const baseUrl = environment.SAAS_KNOWLEDGE_BASE_URL;
   const apiKey = environment.SAAS_KNOWLEDGE_BASE_API_KEY;
   const knowledgeBaseId = environment.SAAS_KNOWLEDGE_BASE_ID;
-  if (!baseUrl || !apiKey || !knowledgeBaseId) return new MockKnowledgeProvider();
+  const selection =
+    environment.KNOWLEDGE_PROVIDER ?? (baseUrl && apiKey && knowledgeBaseId ? "saas" : "mock");
+  if (selection === "mock") return new MockKnowledgeProvider();
+  if (selection !== "saas") throw new Error("KNOWLEDGE_PROVIDER must be mock or saas");
+  if (!baseUrl || !apiKey || !knowledgeBaseId) {
+    throw new Error("SaaS knowledge provider configuration is incomplete");
+  }
 
   const configuredTimeout = Number(environment.AI_PROVIDER_TIMEOUT_MS ?? "10000");
   const timeoutMs =

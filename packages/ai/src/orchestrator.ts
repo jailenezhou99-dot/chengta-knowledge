@@ -53,12 +53,37 @@ export class AiQuestionService {
 
       const providerAnswer = await this.provider.answer({ ...input, question, results });
       if (providerAnswer.status !== "answered") {
-        return {
-          status: providerAnswer.status,
-          citations: [],
-          clarificationQuestion: providerAnswer.clarificationQuestion,
-          message: providerAnswer.message,
-        };
+        if (providerAnswer.status === "needs_clarification") {
+          return {
+            status: "needs_clarification",
+            citations: [],
+            clarificationQuestion:
+              providerAnswer.clarificationQuestion ?? "请补充业务场景、款项类型或当前办理阶段。",
+            message: "需要更多信息才能匹配到准确制度。",
+          };
+        }
+        if (providerAnswer.status === "forbidden") {
+          return {
+            status: "forbidden",
+            citations: [],
+            message: "您当前无权查询相关资料。",
+          };
+        }
+        if (providerAnswer.status === "out_of_scope") {
+          return {
+            status: "out_of_scope",
+            citations: [],
+            message: "首期仅支持财务制度与流程问题。",
+          };
+        }
+        if (providerAnswer.status === "provider_error") {
+          return {
+            status: "provider_error",
+            citations: [],
+            message: "问答服务暂时不可用，请稍后重试。",
+          };
+        }
+        return noEvidence();
       }
       if (!providerAnswer.sections || providerAnswer.citations.length === 0) return noEvidence();
 

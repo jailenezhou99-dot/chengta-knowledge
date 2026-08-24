@@ -236,11 +236,15 @@ paths:
               $ref: "#/components/schemas/ChatRequest"
       responses:
         "200":
-          description: 结构化问答结果
+          description: 结构化问答、追问、拒答或安全降级结果
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ChatResponse"
+        "400":
+          description: 会话、部门或问题格式无效
+        "401":
+          description: 未登录或会话失效
         "403":
           description: 无权限
           content:
@@ -388,7 +392,7 @@ components:
       properties:
         sessionId: { type: string }
         departmentId: { type: string }
-        question: { type: string, minLength: 1 }
+        question: { type: string, minLength: 1, maxLength: 1000 }
     AnswerSections:
       type: object
       required: [scenario, process, materials, standard, exceptions, contact]
@@ -411,6 +415,7 @@ components:
         excerpt: { type: string }
     ChatResponse:
       type: object
+      description: answered 必须携带结构化答案和已校验引用；其他状态不得泄露未经验证的引用。
       required: [answerId, status, citations]
       properties:
         answerId: { type: string }

@@ -122,6 +122,33 @@ describe("SaasKnowledgeProvider", () => {
     ).rejects.toThrow("Malformed knowledge provider response");
   });
 
+  it("aborts a provider request after the configured timeout", async () => {
+    const fetcher = vi.fn<typeof fetch>((_input, init) => {
+      return new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+      });
+    });
+    const provider = new SaasKnowledgeProvider(
+      {
+        baseUrl: "https://knowledge.example.test",
+        apiKey: "test-key",
+        knowledgeBaseId: "kb",
+        timeoutMs: 10,
+      },
+      fetcher,
+    );
+
+    await expect(
+      provider.search({
+        question: "付款",
+        departmentId: "finance",
+        allowedSpaceIds: ["finance-l1"],
+        maxVisibilityLevel: "L1",
+      }),
+    ).rejects.toThrow();
+    expect(fetcher.mock.calls[0]?.[1]?.signal?.aborted).toBe(true);
+  });
+
   it("uses mock unless all SaaS settings are configured", () => {
     expect(createKnowledgeProvider({})).toBeInstanceOf(MockKnowledgeProvider);
     expect(
@@ -131,5 +158,8 @@ describe("SaasKnowledgeProvider", () => {
         SAAS_KNOWLEDGE_BASE_ID: "kb",
       }),
     ).toBeInstanceOf(SaasKnowledgeProvider);
+    expect(() => createKnowledgeProvider({ KNOWLEDGE_PROVIDER: "saas" })).toThrow(
+      "SaaS knowledge provider configuration is incomplete",
+    );
   });
 });

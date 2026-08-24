@@ -31,7 +31,7 @@
 - Consumes: `KnowledgeProvider`, `SearchInput`, `ChatResponse`, and the caller's allowed space IDs.
 - Produces: `AiQuestionService.answer(input): Promise<Omit<ChatResponse, "answerId">>`.
 
-- [ ] **Step 1: Write failing tests for result filtering, citation revalidation, no-evidence behavior, and provider failure.**
+- [x] **Step 1: Write failing tests for result filtering, citation revalidation, no-evidence behavior, and provider failure.**
 
 ```ts
 expect(response.citations).toEqual([]);
@@ -39,9 +39,9 @@ expect(response.status).toBe("no_evidence");
 expect(provider.answerInputs[0]?.results.every((result) => result.knowledgeSpaceId === "finance-l1")).toBe(true);
 ```
 
-- [ ] **Step 2: Run `pnpm --filter @chengta/ai test` and confirm the new tests fail because `AiQuestionService` does not exist.**
-- [ ] **Step 3: Implement deterministic preflight checks, pre-answer filtering, post-answer citation validation, and safe exception mapping.**
-- [ ] **Step 4: Run `pnpm --filter @chengta/ai test` and confirm all orchestration tests pass.**
+- [x] **Step 2: Run `pnpm --filter @chengta/ai test` and confirm the new tests fail because `AiQuestionService` does not exist.**
+- [x] **Step 3: Implement deterministic preflight checks, pre-answer filtering, post-answer citation validation, and safe exception mapping.**
+- [x] **Step 4: Run `pnpm --filter @chengta/ai test` and confirm all orchestration tests pass.**
 
 ### Task 2: Configurable SaaS HTTP adapter
 
@@ -55,11 +55,11 @@ expect(provider.answerInputs[0]?.results.every((result) => result.knowledgeSpace
 - Consumes: `SAAS_KNOWLEDGE_BASE_URL`, `SAAS_KNOWLEDGE_BASE_API_KEY`, `SAAS_KNOWLEDGE_BASE_ID`, and `AI_PROVIDER_TIMEOUT_MS`.
 - Produces: `SaasKnowledgeProvider implements KnowledgeProvider` and `createKnowledgeProvider(env)`.
 
-- [ ] **Step 1: Write failing tests with a fake fetcher for authorization headers, search filters, answer payloads, document loading, malformed JSON, non-2xx responses, and abort timeout.**
-- [ ] **Step 2: Run `pnpm --filter @chengta/ai test` and confirm the adapter tests fail.**
-- [ ] **Step 3: Implement the adapter against `/search`, `/answer`, and `/documents/{id}` JSON endpoints with `Bearer` authentication and `AbortSignal.timeout`.**
-- [ ] **Step 4: Implement the factory rule: use SaaS only when URL, API key, and knowledge-base ID are all present; otherwise use `MockKnowledgeProvider`.**
-- [ ] **Step 5: Run package tests and type checking; expect all tests to pass and no credentials in output.**
+- [x] **Step 1: Write failing tests with a fake fetcher for authorization headers, search filters, answer payloads, document loading, malformed JSON, non-2xx responses, and abort timeout.**
+- [x] **Step 2: Run `pnpm --filter @chengta/ai test` and confirm the adapter tests fail.**
+- [x] **Step 3: Implement the adapter against `/search`, `/answer`, and `/documents/{id}` JSON endpoints with `Bearer` authentication and `AbortSignal.timeout`.**
+- [x] **Step 4: Implement the factory rule: use SaaS only when URL, API key, and knowledge-base ID are all present; otherwise use `MockKnowledgeProvider`.**
+- [x] **Step 5: Run package tests and type checking; expect all tests to pass and no credentials in output.**
 
 ### Task 3: Authenticated NestJS chat module
 
@@ -77,11 +77,11 @@ expect(provider.answerInputs[0]?.results.every((result) => result.knowledgeSpace
 - Consumes: authenticated `UserContext`, `ChatRequest`, `resolveAllowedLevels`, extra authorized space IDs, and `AiQuestionService`.
 - Produces: guarded `POST /api/chat/messages` with the frozen `ChatResponse` shape.
 
-- [ ] **Step 1: Write failing service tests for L1, cumulative L3, extra-space, missing-department, and non-finance requests.**
-- [ ] **Step 2: Run `pnpm --filter @chengta/api test` and confirm failures before implementation.**
-- [ ] **Step 3: Implement allowed space derivation as `finance-l1` through the caller's maximum level plus explicit authorized spaces.**
-- [ ] **Step 4: Guard the controller with `SessionGuard`, inject the current user, validate the request, and generate `answerId` only after orchestration.**
-- [ ] **Step 5: Remove the old mock module wiring and run API tests and type checking.**
+- [x] **Step 1: Write failing service tests for L1, cumulative L3, extra-space, missing-department, and non-finance requests.**
+- [x] **Step 2: Run `pnpm --filter @chengta/api test` and confirm failures before implementation.**
+- [x] **Step 3: Implement allowed space derivation as `finance-l1` through the caller's maximum level plus explicit authorized spaces.**
+- [x] **Step 4: Guard the controller with `SessionGuard`, inject the current user, validate the request, and generate `answerId` only after orchestration.**
+- [x] **Step 5: Remove the old mock module wiring and run API tests and type checking.**
 
 ### Task 4: Contract and end-to-end security verification
 
@@ -94,10 +94,10 @@ expect(provider.answerInputs[0]?.results.every((result) => result.knowledgeSpace
 - Consumes: authenticated API and the frozen employee client.
 - Produces: regression proof that unauthenticated chat is rejected and L1/L3 callers only search authorized scopes.
 
-- [ ] **Step 1: Add OpenAPI `401`, clarification, no-evidence, out-of-scope, and provider-error semantics to the chat contract.**
-- [ ] **Step 2: Add browser/API tests that reject an unauthenticated question and successfully answer after login.**
-- [ ] **Step 3: Run `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, and `pnpm test:e2e`; expect every command to pass.**
-- [ ] **Step 4: Parse the OpenAPI YAML, run `git diff --check`, scan for secrets, and commit the completed module.**
+- [x] **Step 1: Add OpenAPI `401`, clarification, no-evidence, out-of-scope, and provider-error semantics to the chat contract.**
+- [x] **Step 2: Add browser/API tests that reject an unauthenticated question and successfully answer after login.**
+- [x] **Step 3: Run `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, and `pnpm test:e2e`; expect every command to pass.**
+- [x] **Step 4: Parse the OpenAPI YAML, run `git diff --check`, scan for secrets, and commit the completed module.**
 
 ## Self-review
 
