@@ -1,0 +1,126 @@
+openapi: 3.1.0
+info:
+  title: 成塔智库 API
+  version: 0.1.0
+  description: 成塔智库冻结的 v1 公共 API 契约初稿。
+servers:
+  - url: http://localhost:4000
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      responses:
+        "200":
+          description: API 正常
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, service]
+                properties:
+                  status: { type: string, const: ok }
+                  service: { type: string, const: api }
+  /api/chat/messages:
+    post:
+      operationId: createChatMessage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChatRequest"
+      responses:
+        "200":
+          description: 结构化问答结果
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatResponse"
+        "403":
+          description: 无权限
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /api/feedback:
+    post:
+      operationId: createFeedback
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [sessionId, status]
+              properties:
+                sessionId: { type: string }
+                status:
+                  type: string
+                  enum: [solved, unsolved, unrated]
+                reason: { type: string }
+      responses:
+        "204": { description: 已记录 }
+components:
+  schemas:
+    ChatRequest:
+      type: object
+      additionalProperties: false
+      required: [sessionId, departmentId, question]
+      properties:
+        sessionId: { type: string }
+        departmentId: { type: string }
+        question: { type: string, minLength: 1 }
+    AnswerSections:
+      type: object
+      required: [scenario, process, materials, standard, exceptions, contact]
+      properties:
+        scenario: { type: string }
+        process: { type: string }
+        materials: { type: string }
+        standard: { type: string }
+        exceptions: { type: string }
+        contact: { type: string }
+    Citation:
+      type: object
+      required: [documentId, versionId, title, version, effectiveDate]
+      properties:
+        documentId: { type: string }
+        versionId: { type: string }
+        title: { type: string }
+        version: { type: string }
+        effectiveDate: { type: string, format: date }
+        excerpt: { type: string }
+    ChatResponse:
+      type: object
+      required: [answerId, status, citations]
+      properties:
+        answerId: { type: string }
+        status:
+          type: string
+          enum: [answered, needs_clarification, no_evidence, forbidden, out_of_scope, provider_error]
+        sections:
+          $ref: "#/components/schemas/AnswerSections"
+        citations:
+          type: array
+          items:
+            $ref: "#/components/schemas/Citation"
+        clarificationQuestion: { type: string }
+        message: { type: string }
+    ApiError:
+      type: object
+      required: [code, message, requestId]
+      properties:
+        code:
+          type: string
+          enum:
+            - AUTH_REQUIRED
+            - SESSION_EXPIRED
+            - FORBIDDEN
+            - VALIDATION_ERROR
+            - NOT_FOUND
+            - PROVIDER_UNAVAILABLE
+            - PROVIDER_TIMEOUT
+            - INTERNAL_ERROR
+        message: { type: string }
+        requestId: { type: string }
+        details: { type: object }

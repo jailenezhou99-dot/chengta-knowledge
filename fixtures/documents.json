@@ -1,0 +1,34 @@
+[
+  {
+    "id": "finance-l1-policy",
+    "departmentId": "finance",
+    "knowledgeSpaceId": "finance-l1",
+    "visibilityLevel": "L1",
+    "title": "模拟财务通用制度",
+    "content": "仅用于开发测试，不包含真实公司数据。"
+  },
+  {
+    "id": "finance-l2-guide",
+    "departmentId": "finance",
+    "knowledgeSpaceId": "finance-l2",
+    "visibilityLevel": "L2",
+    "title": "模拟财务内部细则",
+    "content": "仅用于权限隔离测试。"
+  },
+  {
+    "id": "finance-l3-rule",
+    "departmentId": "finance",
+    "knowledgeSpaceId": "finance-l3",
+    "visibilityLevel": "L3",
+    "title": "模拟财务管理规则",
+    "content": "仅用于权限隔离测试。"
+  },
+  {
+    "id": "finance-l4-restricted",
+    "departmentId": "finance",
+    "knowledgeSpaceId": "finance-l4",
+    "visibilityLevel": "L4",
+    "title": "模拟受限资料",
+    "content": "不包含任何真实敏感信息。"
+  }
+]

@@ -1,0 +1,32 @@
+[
+  {
+    "id": "user-general",
+    "name": "普通员工（模拟）",
+    "departmentId": "sales",
+    "financeLevel": "L1"
+  },
+  {
+    "id": "user-finance",
+    "name": "财务员工（模拟）",
+    "departmentId": "finance",
+    "financeLevel": "L2"
+  },
+  {
+    "id": "user-finance-manager",
+    "name": "财务管理（模拟）",
+    "departmentId": "finance",
+    "financeLevel": "L3"
+  },
+  {
+    "id": "user-finance-restricted",
+    "name": "财务受限账号（模拟）",
+    "departmentId": "finance",
+    "financeLevel": "L4"
+  },
+  {
+    "id": "user-hr-manager",
+    "name": "其他部门管理（模拟）",
+    "departmentId": "hr",
+    "financeLevel": "L1"
+  }
+]

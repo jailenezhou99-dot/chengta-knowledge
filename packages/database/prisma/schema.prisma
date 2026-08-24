@@ -1,0 +1,350 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum VisibilityLevel {
+  L1
+  L2
+  L3
+  L4
+}
+
+enum UserStatus {
+  ACTIVE
+  DISABLED
+}
+
+enum KnowledgeSpaceStatus {
+  DRAFT
+  ACTIVE
+  ARCHIVED
+}
+
+enum DocumentStatus {
+  DRAFT
+  PENDING_REVIEW
+  PUBLISHED
+  REJECTED
+  EXPIRED
+  ARCHIVED
+}
+
+enum ReviewType {
+  CONTENT
+  PERMISSION
+}
+
+enum ReviewDecision {
+  APPROVED
+  REJECTED
+}
+
+enum ChatSessionStatus {
+  OPEN
+  CLOSED
+  TIMED_OUT
+}
+
+enum MessageRole {
+  USER
+  ASSISTANT
+  SYSTEM
+}
+
+enum AnswerStatus {
+  ANSWERED
+  NEEDS_CLARIFICATION
+  NO_EVIDENCE
+  FORBIDDEN
+  OUT_OF_SCOPE
+  PROVIDER_ERROR
+}
+
+enum FeedbackStatus {
+  SOLVED
+  UNSOLVED
+  UNRATED
+}
+
+model User {
+  id            String                 @id @default(uuid())
+  email         String                 @unique
+  name          String
+  status        UserStatus             @default(ACTIVE)
+  createdAt     DateTime               @default(now())
+  updatedAt     DateTime               @updatedAt
+  createdBy     String?
+  access        UserDepartmentAccess[]
+  chatSessions  ChatSession[]
+  chatMessages  ChatMessage[]
+  feedback      Feedback[]
+  events        ActivityEvent[]
+
+  @@index([status])
+}
+
+model Department {
+  id            String                 @id @default(uuid())
+  code          String                 @unique
+  name          String
+  enabled       Boolean                @default(true)
+  createdAt     DateTime               @default(now())
+  updatedAt     DateTime               @updatedAt
+  createdBy     String?
+  access        UserDepartmentAccess[]
+  spaces        KnowledgeSpace[]
+  documents     Document[]
+  chatSessions  ChatSession[]
+  events        ActivityEvent[]
+  testCases     TestCase[]
+  knowledgeGaps KnowledgeGap[]
+}
+
+model UserDepartmentAccess {
+  id                    String          @id @default(uuid())
+  userId                String
+  departmentId          String
+  maxLevel              VisibilityLevel @default(L1)
+  extraAuthorizedScopes Json?
+  createdAt             DateTime        @default(now())
+  updatedAt             DateTime        @updatedAt
+  createdBy             String?
+  user                   User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  department             Department      @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, departmentId])
+  @@index([departmentId, maxLevel])
+}
+
+model KnowledgeSpace {
+  id              String               @id @default(uuid())
+  departmentId    String
+  code            String               @unique
+  name            String
+  visibilityLevel VisibilityLevel
+  providerSpaceId String?
+  status          KnowledgeSpaceStatus @default(DRAFT)
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+  createdBy       String?
+  department      Department           @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  documents       Document[]
+  events          ActivityEvent[]
+
+  @@unique([departmentId, visibilityLevel])
+  @@index([departmentId, status])
+}
+
+model Document {
+  id               String            @id @default(uuid())
+  departmentId     String
+  knowledgeSpaceId String
+  title            String
+  documentType     String
+  ownerId          String?
+  status           DocumentStatus    @default(DRAFT)
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  createdBy        String?
+  department       Department        @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  knowledgeSpace   KnowledgeSpace    @relation(fields: [knowledgeSpaceId], references: [id], onDelete: Restrict)
+  versions         DocumentVersion[]
+
+  @@index([departmentId, status])
+  @@index([knowledgeSpaceId, status])
+}
+
+model DocumentVersion {
+  id               String          @id @default(uuid())
+  documentId       String
+  version          String
+  content          String?
+  objectKey        String?
+  visibilityLevel VisibilityLevel
+  status           DocumentStatus  @default(DRAFT)
+  effectiveDate    DateTime?
+  reviewDate       DateTime?
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+  createdBy        String?
+  document         Document        @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  reviews          DocumentReview[]
+  citations        AnswerCitation[]
+
+  @@unique([documentId, version])
+  @@index([status, effectiveDate])
+  @@index([visibilityLevel])
+}
+
+model DocumentReview {
+  id                String         @id @default(uuid())
+  documentVersionId String
+  reviewType        ReviewType
+  decision          ReviewDecision
+  reviewerId        String
+  comment           String?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+  createdBy         String?
+  documentVersion   DocumentVersion @relation(fields: [documentVersionId], references: [id], onDelete: Cascade)
+
+  @@index([documentVersionId, reviewType])
+}
+
+model ChatSession {
+  id             String            @id @default(uuid())
+  userId         String
+  departmentId   String
+  visitSessionId String
+  status         ChatSessionStatus @default(OPEN)
+  startedAt      DateTime          @default(now())
+  endedAt        DateTime?
+  activeSeconds  Int               @default(0)
+  outcome        FeedbackStatus?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  createdBy      String?
+  user           User              @relation(fields: [userId], references: [id], onDelete: Restrict)
+  department     Department        @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  messages       ChatMessage[]
+  feedback       Feedback?
+
+  @@index([departmentId, startedAt])
+  @@index([userId, startedAt])
+}
+
+model ChatMessage {
+  id           String         @id @default(uuid())
+  sessionId    String
+  userId       String?
+  role         MessageRole
+  content      String
+  answerStatus AnswerStatus?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  createdBy    String?
+  session      ChatSession    @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user         User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
+  citations    AnswerCitation[]
+
+  @@index([sessionId, createdAt])
+}
+
+model AnswerCitation {
+  id                String          @id @default(uuid())
+  messageId         String
+  documentVersionId String
+  excerpt           String?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+  createdBy         String?
+  message           ChatMessage     @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  documentVersion   DocumentVersion @relation(fields: [documentVersionId], references: [id], onDelete: Restrict)
+
+  @@unique([messageId, documentVersionId])
+}
+
+model Feedback {
+  id        String         @id @default(uuid())
+  sessionId String         @unique
+  userId    String
+  status    FeedbackStatus
+  reason    String?
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+  createdBy String?
+  session   ChatSession    @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user      User           @relation(fields: [userId], references: [id], onDelete: Restrict)
+}
+
+model ActivityEvent {
+  id                String           @id @default(uuid())
+  eventType         String
+  userId            String
+  visitSessionId    String
+  issueSessionId    String?
+  departmentId      String
+  knowledgeSpaceId  String?
+  visibilityLevel   VisibilityLevel?
+  feedbackStatus    FeedbackStatus?
+  occurredAt        DateTime
+  metadata          Json?
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+  createdBy         String?
+  user              User             @relation(fields: [userId], references: [id], onDelete: Restrict)
+  department        Department       @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  knowledgeSpace    KnowledgeSpace?  @relation(fields: [knowledgeSpaceId], references: [id], onDelete: SetNull)
+
+  @@index([departmentId, occurredAt])
+  @@index([visitSessionId, occurredAt])
+  @@index([issueSessionId, occurredAt])
+}
+
+model TestCase {
+  id               String           @id @default(uuid())
+  departmentId     String
+  question         String
+  expectedAnswer   String?
+  expectedStatus   AnswerStatus
+  requiredLevel    VisibilityLevel  @default(L1)
+  evidence         Json?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+  createdBy        String?
+  department       Department       @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  runs             TestRun[]
+
+  @@index([departmentId, requiredLevel])
+}
+
+model TestRun {
+  id           String       @id @default(uuid())
+  testCaseId   String
+  actualAnswer String?
+  actualStatus AnswerStatus
+  score        Float?
+  details      Json?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  createdBy    String?
+  testCase     TestCase     @relation(fields: [testCaseId], references: [id], onDelete: Cascade)
+
+  @@index([testCaseId, createdAt])
+}
+
+model KnowledgeGap {
+  id             String      @id @default(uuid())
+  departmentId   String
+  question       String
+  reason         String
+  status         String      @default("OPEN")
+  sourceSessionId String?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+  createdBy      String?
+  department     Department  @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+
+  @@index([departmentId, status])
+}
+
+model AuditLog {
+  id           String   @id @default(uuid())
+  actorId      String?
+  action       String
+  resourceType String
+  resourceId   String?
+  departmentId String?
+  metadata     Json?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  createdBy    String?
+
+  @@index([actorId, createdAt])
+  @@index([departmentId, createdAt])
+}
