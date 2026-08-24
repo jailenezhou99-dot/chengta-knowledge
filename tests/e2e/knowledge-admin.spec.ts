@@ -9,7 +9,8 @@ test("finance manager can create, review, publish, and archive a knowledge docum
   await expect(page.getByText("请选择财务管理账号进入知识管理。")).toBeVisible();
   await page.getByRole("button", { name: /财务管理（模拟）/ }).click();
 
-  await expect(page.getByRole("heading", { name: "知识管理后台" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "运营与知识后台" })).toBeVisible();
+  await page.getByRole("button", { name: "知识管理" }).click();
   await expect(page.getByLabel("财务知识空间").getByText("财务－L4 受限")).toBeVisible();
 
   await page.getByLabel("资料名称").fill("测试合同付款制度");

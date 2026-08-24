@@ -27,6 +27,7 @@ export class AnalyticsService {
 
   async recordEvent(user: UserContext, input: CreateAnalyticsEventInput) {
     this.validateEventInput(input);
+    this.requireEventScope(user, input);
     const existingEvents = await this.repository.list();
     const existing = existingEvents.find((event) => event.id === input.eventId);
     if (existing) return existing;
@@ -104,9 +105,24 @@ export class AnalyticsService {
   }
 
   async summary(user: UserContext, filter: AnalyticsSummaryFilter, now?: string) {
-    this.requireFinanceManager(user);
+    const finance = this.requireFinanceManager(user);
     this.validateFilter(filter);
-    return buildAnalyticsReport(await this.repository.list(), filter, now);
+    const allowedLevels = resolveAllowedLevels(finance.maxLevel);
+    const explicitlyAllowed = new Set(finance.extraAuthorizedSpaceIds ?? []);
+    if (
+      filter.visibilityLevel &&
+      !allowedLevels.includes(filter.visibilityLevel) &&
+      !(filter.knowledgeSpaceId && explicitlyAllowed.has(filter.knowledgeSpaceId))
+    ) {
+      throw new ForbiddenException("Analytics filter exceeds user access");
+    }
+    const authorizedEvents = (await this.repository.list()).filter(
+      (event) =>
+        !event.visibilityLevel ||
+        allowedLevels.includes(event.visibilityLevel) ||
+        Boolean(event.knowledgeSpaceId && explicitlyAllowed.has(event.knowledgeSpaceId)),
+    );
+    return buildAnalyticsReport(authorizedEvents, filter, now);
   }
 
   private validateEventInput(input: CreateAnalyticsEventInput) {
@@ -121,6 +137,7 @@ export class AnalyticsService {
       !input.departmentId.trim() ||
       (input.eventType !== "visit" &&
         (typeof input.issueSessionId !== "string" || !input.issueSessionId.trim())) ||
+      (input.knowledgeSpaceId !== undefined && input.visibilityLevel === undefined) ||
       (input.visibilityLevel !== undefined && !visibilityLevels.includes(input.visibilityLevel)) ||
       (input.feedbackStatus !== undefined && !feedbackStatuses.includes(input.feedbackStatus))
     ) {
@@ -152,6 +169,19 @@ export class AnalyticsService {
     const finance = user.access.find((entry) => entry.departmentId === "finance");
     if (!finance || !resolveAllowedLevels(finance.maxLevel).includes("L3")) {
       throw new ForbiddenException("Finance L3 access is required");
+    }
+    return finance;
+  }
+
+  private requireEventScope(user: UserContext, input: CreateAnalyticsEventInput) {
+    if (!input.visibilityLevel) return;
+    const access = user.access.find((entry) => entry.departmentId === input.departmentId);
+    const allowedLevels = resolveAllowedLevels(access?.maxLevel ?? "L1");
+    const hasExplicitSpace = Boolean(
+      input.knowledgeSpaceId && access?.extraAuthorizedSpaceIds?.includes(input.knowledgeSpaceId),
+    );
+    if (!allowedLevels.includes(input.visibilityLevel) && !hasExplicitSpace) {
+      throw new ForbiddenException("Event scope exceeds user access");
     }
   }
 }

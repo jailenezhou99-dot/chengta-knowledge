@@ -36,6 +36,34 @@ export interface KnowledgeDocument {
   versions: KnowledgeVersion[];
 }
 
+export interface AnalyticsIssue {
+  issueSessionId: string;
+  startedAt: string;
+  endedAt?: string;
+  departmentId: string;
+  knowledgeSpaceId?: string;
+  visibilityLevel?: VisibilityLevel;
+  question?: string;
+  answerStatus?: string;
+  outcome: "solved" | "unsolved" | "unrated" | "open";
+  endReason: "feedback" | "close" | "timeout" | "open";
+  activeSeconds: number;
+}
+
+export interface AnalyticsReport {
+  uniqueVisitors: number;
+  visitCount: number;
+  questionCount: number;
+  feedbackCounts: { solved: number; unsolved: number; unrated: number };
+  evaluationRate: number;
+  evaluatedResolutionRate: number;
+  conservativeResolutionRate: number;
+  averageConfirmedResolutionSeconds: number;
+  medianConfirmedResolutionSeconds: number;
+  isKpiQualified: boolean;
+  issues: AnalyticsIssue[];
+}
+
 export class AdminApiError extends Error {
   constructor(
     message: string,
@@ -106,6 +134,19 @@ export function createAdminApi(
       request<KnowledgeDocument>(`/api/knowledge/versions/${versionId}/archive`, {
         method: "POST",
       }),
+    analytics: (filter: {
+      departmentId?: string;
+      knowledgeSpaceId?: string;
+      visibilityLevel?: VisibilityLevel;
+      from?: string;
+      to?: string;
+    }) => {
+      const query = new URLSearchParams();
+      for (const [key, value] of Object.entries(filter)) {
+        if (value) query.set(key, value);
+      }
+      return request<AnalyticsReport>(`/api/analytics/summary?${query.toString()}`);
+    },
   };
 }
 

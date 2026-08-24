@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { AdminApiError, type AdminUser, adminApi } from "../lib/api";
+import { AnalyticsDashboard } from "./analytics-dashboard";
 import { KnowledgeManager } from "./knowledge-manager";
 
 export function AdminAuthGate() {
@@ -9,6 +10,7 @@ export function AdminAuthGate() {
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState<"analytics" | "knowledge">("analytics");
 
   const load = useCallback(async () => {
     try {
@@ -85,8 +87,8 @@ export function AdminAuthGate() {
       <header className="app-header">
         <div>
           <p className="eyebrow">成塔智库</p>
-          <h1>知识管理后台</h1>
-          <span className="app-subtitle">财务资料生命周期与四级权限</span>
+          <h1>运营与知识后台</h1>
+          <span className="app-subtitle">财务问答成效、资料生命周期与四级权限</span>
         </div>
         <div className="user-menu">
           <strong>{user.name}</strong>
@@ -96,7 +98,29 @@ export function AdminAuthGate() {
           </button>
         </div>
       </header>
-      <KnowledgeManager user={user} />
+      <nav className="workspace-tabs" aria-label="后台功能">
+        <button
+          type="button"
+          className={activeTab === "analytics" ? "active" : ""}
+          aria-pressed={activeTab === "analytics"}
+          onClick={() => setActiveTab("analytics")}
+        >
+          数据总览
+        </button>
+        <button
+          type="button"
+          className={activeTab === "knowledge" ? "active" : ""}
+          aria-pressed={activeTab === "knowledge"}
+          onClick={() => setActiveTab("knowledge")}
+        >
+          知识管理
+        </button>
+      </nav>
+      {activeTab === "analytics" ? (
+        <AnalyticsDashboard user={user} />
+      ) : (
+        <KnowledgeManager user={user} />
+      )}
     </main>
   );
 }

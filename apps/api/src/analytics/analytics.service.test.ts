@@ -90,4 +90,17 @@ describe("AnalyticsService", () => {
       ForbiddenException,
     );
   });
+
+  it("rejects an event scope above the authenticated user's permission", async () => {
+    const service = new AnalyticsService(new MemoryAnalyticsRepository());
+    await expect(
+      service.recordEvent(
+        general,
+        input("visit", {
+          knowledgeSpaceId: "finance-l4",
+          visibilityLevel: "L4",
+        }),
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+  });
 });
