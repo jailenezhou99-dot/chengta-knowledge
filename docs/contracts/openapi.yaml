@@ -254,6 +254,7 @@ paths:
   /api/feedback:
     post:
       operationId: createFeedback
+      description: 反馈非必选；仅接受已解决或未解决，关闭和超时由会话事件计算为未评价。
       requestBody:
         required: true
         content:
@@ -265,10 +266,56 @@ paths:
                 sessionId: { type: string }
                 status:
                   type: string
-                  enum: [solved, unsolved, unrated]
+                  enum: [solved, unsolved]
                 reason: { type: string }
       responses:
         "204": { description: 已记录 }
+        "401": { description: 未登录或会话失效 }
+        "404": { description: 问题会话不存在 }
+  /api/events:
+    post:
+      operationId: createActivityEvent
+      description: 用户身份由登录会话写入，客户端不能指定userId。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateActivityEvent"
+      responses:
+        "204": { description: 原始事件已记录或幂等命中 }
+        "400": { description: 事件字段、时间或元数据无效 }
+        "401": { description: 未登录或会话失效 }
+        "404": { description: 非起始事件找不到对应问题会话 }
+  /api/analytics/summary:
+    get:
+      operationId: getAnalyticsSummary
+      description: 仅财务L3及以上账号可读取；所有指标均可由原始事件重新计算。
+      parameters:
+        - in: query
+          name: departmentId
+          schema: { type: string }
+        - in: query
+          name: knowledgeSpaceId
+          schema: { type: string }
+        - in: query
+          name: visibilityLevel
+          schema: { type: string, enum: [L1, L2, L3, L4] }
+        - in: query
+          name: from
+          schema: { type: string, format: date-time }
+        - in: query
+          name: to
+          schema: { type: string, format: date-time }
+      responses:
+        "200":
+          description: 访问、问题、反馈、解决率和确认解决时间汇总
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalyticsReport"
+        "401": { description: 未登录或会话失效 }
+        "403": { description: 财务权限低于L3 }
 components:
   parameters:
     DocumentId:
@@ -430,6 +477,77 @@ components:
             $ref: "#/components/schemas/Citation"
         clarificationQuestion: { type: string }
         message: { type: string }
+    CreateActivityEvent:
+      type: object
+      additionalProperties: false
+      required: [eventId, eventType, visitSessionId, departmentId]
+      properties:
+        eventId: { type: string }
+        eventType:
+          type: string
+          enum: [visit, issue_start, query_submit, answer_rendered, feedback, heartbeat, page_hidden, page_visible, session_close]
+        visitSessionId: { type: string }
+        issueSessionId: { type: string }
+        departmentId: { type: string }
+        knowledgeSpaceId: { type: string }
+        visibilityLevel: { type: string, enum: [L1, L2, L3, L4] }
+        feedbackStatus: { type: string, enum: [solved, unsolved, unrated] }
+        occurredAt: { type: string, format: date-time }
+        metadata: { type: object }
+    FeedbackCounts:
+      type: object
+      required: [solved, unsolved, unrated]
+      properties:
+        solved: { type: integer, minimum: 0 }
+        unsolved: { type: integer, minimum: 0 }
+        unrated: { type: integer, minimum: 0 }
+    AnalyticsIssue:
+      type: object
+      required: [issueSessionId, startedAt, departmentId, outcome, endReason, activeSeconds]
+      properties:
+        issueSessionId: { type: string }
+        startedAt: { type: string, format: date-time }
+        endedAt: { type: string, format: date-time }
+        departmentId: { type: string }
+        knowledgeSpaceId: { type: string }
+        visibilityLevel: { type: string, enum: [L1, L2, L3, L4] }
+        question: { type: string }
+        answerStatus:
+          type: string
+          enum: [answered, needs_clarification, no_evidence, forbidden, out_of_scope, provider_error]
+        outcome: { type: string, enum: [solved, unsolved, unrated, open] }
+        endReason: { type: string, enum: [feedback, close, timeout, open] }
+        activeSeconds: { type: integer, minimum: 0 }
+    AnalyticsReport:
+      type: object
+      required:
+        - uniqueVisitors
+        - visitCount
+        - questionCount
+        - feedbackCounts
+        - evaluationRate
+        - evaluatedResolutionRate
+        - conservativeResolutionRate
+        - averageConfirmedResolutionSeconds
+        - medianConfirmedResolutionSeconds
+        - isKpiQualified
+        - issues
+      properties:
+        uniqueVisitors: { type: integer, minimum: 0 }
+        visitCount: { type: integer, minimum: 0 }
+        questionCount: { type: integer, minimum: 0 }
+        feedbackCounts:
+          $ref: "#/components/schemas/FeedbackCounts"
+        evaluationRate: { type: number, minimum: 0, maximum: 1 }
+        evaluatedResolutionRate: { type: number, minimum: 0, maximum: 1 }
+        conservativeResolutionRate: { type: number, minimum: 0, maximum: 1 }
+        averageConfirmedResolutionSeconds: { type: number, minimum: 0 }
+        medianConfirmedResolutionSeconds: { type: number, minimum: 0 }
+        isKpiQualified: { type: boolean }
+        issues:
+          type: array
+          items:
+            $ref: "#/components/schemas/AnalyticsIssue"
     ApiError:
       type: object
       required: [code, message, requestId]

@@ -69,6 +69,9 @@ importers:
       '@chengta/ai':
         specifier: workspace:*
         version: link:../../packages/ai
+      '@chengta/analytics':
+        specifier: workspace:*
+        version: link:../../packages/analytics
       '@chengta/auth':
         specifier: workspace:*
         version: link:../../packages/auth
