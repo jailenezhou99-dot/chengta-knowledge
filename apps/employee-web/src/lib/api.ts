@@ -19,6 +19,29 @@ export interface DepartmentScopes {
   extraAuthorizedSpaceIds: string[];
 }
 
+export type AnalyticsEventType =
+  | "visit"
+  | "issue_start"
+  | "query_submit"
+  | "answer_rendered"
+  | "heartbeat"
+  | "page_hidden"
+  | "page_visible"
+  | "session_close";
+
+export interface TrackEventInput {
+  eventId: string;
+  eventType: AnalyticsEventType;
+  visitSessionId: string;
+  issueSessionId?: string;
+  departmentId: string;
+  knowledgeSpaceId?: string;
+  visibilityLevel?: VisibilityLevel;
+  feedbackStatus?: "unrated";
+  occurredAt: string;
+  metadata?: Record<string, unknown>;
+}
+
 export class ApiRequestError extends Error {
   constructor(
     message: string,
@@ -65,6 +88,17 @@ export function createApiClient(
       request<DepartmentScopes>(`/api/auth/scopes/${encodeURIComponent(departmentId)}`),
     ask: (input: ChatRequest) =>
       request<ChatResponse>("/api/chat/messages", {
+        method: "POST",
+        body: JSON.stringify(input),
+      }),
+    track: (input: TrackEventInput, keepalive = false) =>
+      request<void>("/api/events", {
+        method: "POST",
+        body: JSON.stringify(input),
+        keepalive,
+      }),
+    feedback: (input: { sessionId: string; status: "solved" | "unsolved"; reason?: string }) =>
+      request<void>("/api/feedback", {
         method: "POST",
         body: JSON.stringify(input),
       }),

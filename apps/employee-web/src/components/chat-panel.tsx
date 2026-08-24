@@ -4,6 +4,7 @@ import type { ChatResponse } from "@chengta/shared";
 import { type FormEvent, useState } from "react";
 import { ApiRequestError, api, type DepartmentScopes } from "../lib/api";
 import { financeTopics } from "../lib/app-info";
+import { useAnalyticsTracking } from "../lib/use-analytics-tracking";
 import { AnswerCard } from "./answer-card";
 
 export function ChatPanel({ scopes }: { scopes: DepartmentScopes }) {
@@ -12,6 +13,8 @@ export function ChatPanel({ scopes }: { scopes: DepartmentScopes }) {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [localFeedback, setLocalFeedback] = useState<"solved" | "unsolved" | null>(null);
+  const [feedbackError, setFeedbackError] = useState(false);
+  const analytics = useAnalyticsTracking();
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -20,14 +23,16 @@ export function ChatPanel({ scopes }: { scopes: DepartmentScopes }) {
     setLoading(true);
     setError(null);
     setLocalFeedback(null);
+    setFeedbackError(false);
     try {
-      setAnswer(
-        await api.ask({
-          sessionId: crypto.randomUUID(),
-          departmentId: "finance",
-          question: normalized,
-        }),
-      );
+      const sessionId = await analytics.startIssue(normalized, scopes.maxLevel);
+      const response = await api.ask({
+        sessionId,
+        departmentId: "finance",
+        question: normalized,
+      });
+      setAnswer(response);
+      await analytics.answerRendered(response.status, response.citations.length);
     } catch (requestError) {
       setError(
         requestError instanceof ApiRequestError
@@ -36,6 +41,15 @@ export function ChatPanel({ scopes }: { scopes: DepartmentScopes }) {
       );
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function submitFeedback(status: "solved" | "unsolved") {
+    setFeedbackError(false);
+    if (await analytics.submitFeedback(status)) {
+      setLocalFeedback(status);
+    } else {
+      setFeedbackError(true);
     }
   }
 
@@ -92,21 +106,28 @@ export function ChatPanel({ scopes }: { scopes: DepartmentScopes }) {
           <section className="feedback-card">
             <h2>以上回答是否解决了你的问题？</h2>
             <div>
-              <button type="button" onClick={() => setLocalFeedback("solved")}>
+              <button
+                type="button"
+                disabled={localFeedback !== null}
+                onClick={() => void submitFeedback("solved")}
+              >
                 已解决
               </button>
               <button
                 type="button"
                 className="secondary"
-                onClick={() => setLocalFeedback("unsolved")}
+                disabled={localFeedback !== null}
+                onClick={() => void submitFeedback("unsolved")}
               >
                 未解决
               </button>
             </div>
             <p>
               {localFeedback
-                ? `已选择“${localFeedback === "solved" ? "已解决" : "未解决"}”；数据模块接入后将正式记录。`
-                : "反馈非必选；直接离开将记为未评价。"}
+                ? `反馈已记录：“${localFeedback === "solved" ? "已解决" : "未解决"}”。`
+                : feedbackError
+                  ? "反馈暂未保存，请稍后重试；该选项仍然不是必填项。"
+                  : "反馈非必选；直接离开将记为未评价。"}
             </p>
           </section>
         </>
