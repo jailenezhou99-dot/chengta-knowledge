@@ -92,6 +92,139 @@ paths:
       operationId: logout
       responses:
         "201": { description: 会话Cookie已清除 }
+  /api/knowledge/spaces:
+    get:
+      operationId: listKnowledgeSpaces
+      description: 仅财务L3及以上账号可访问。
+      responses:
+        "200":
+          description: 财务四级知识空间
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/KnowledgeSpace"
+        "403": { description: 财务权限低于L3 }
+  /api/knowledge/documents:
+    get:
+      operationId: listKnowledgeDocuments
+      responses:
+        "200":
+          description: 知识资料及全部版本
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/KnowledgeDocument"
+    post:
+      operationId: createKnowledgeDocument
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateKnowledgeDocument"
+      responses:
+        "201":
+          description: 已创建资料及首个草稿版本
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KnowledgeDocument"
+  /api/knowledge/documents/{documentId}:
+    get:
+      operationId: getKnowledgeDocument
+      parameters:
+        - $ref: "#/components/parameters/DocumentId"
+      responses:
+        "200":
+          description: 单份知识资料
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: "#/components/schemas/KnowledgeDocument"
+                  - type: "null"
+  /api/knowledge/documents/{documentId}/versions:
+    post:
+      operationId: createKnowledgeVersion
+      parameters:
+        - $ref: "#/components/parameters/DocumentId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateKnowledgeVersion"
+      responses:
+        "201":
+          description: 已创建新草稿版本
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KnowledgeDocument"
+  /api/knowledge/versions/{versionId}/submit:
+    post:
+      operationId: submitKnowledgeVersion
+      parameters:
+        - $ref: "#/components/parameters/VersionId"
+      responses:
+        "201":
+          description: 草稿已进入双审核
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KnowledgeDocument"
+  /api/knowledge/versions/{versionId}/reviews:
+    post:
+      operationId: reviewKnowledgeVersion
+      parameters:
+        - $ref: "#/components/parameters/VersionId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [type, decision]
+              properties:
+                type: { type: string, enum: [CONTENT, PERMISSION] }
+                decision: { type: string, enum: [APPROVED, REJECTED] }
+                comment: { type: string }
+      responses:
+        "201":
+          description: 审核结果已记录
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KnowledgeDocument"
+  /api/knowledge/versions/{versionId}/publish:
+    post:
+      operationId: publishKnowledgeVersion
+      parameters:
+        - $ref: "#/components/parameters/VersionId"
+      responses:
+        "201":
+          description: 内容与权限审核均通过后发布
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KnowledgeDocument"
+  /api/knowledge/versions/{versionId}/archive:
+    post:
+      operationId: archiveKnowledgeVersion
+      parameters:
+        - $ref: "#/components/parameters/VersionId"
+      responses:
+        "201":
+          description: 已发布版本被作废
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KnowledgeDocument"
   /api/chat/messages:
     post:
       operationId: createChatMessage
@@ -133,6 +266,17 @@ paths:
       responses:
         "204": { description: 已记录 }
 components:
+  parameters:
+    DocumentId:
+      in: path
+      name: documentId
+      required: true
+      schema: { type: string }
+    VersionId:
+      in: path
+      name: versionId
+      required: true
+      schema: { type: string }
   schemas:
     DepartmentAccess:
       type: object
@@ -167,6 +311,76 @@ components:
         extraAuthorizedSpaceIds:
           type: array
           items: { type: string }
+    KnowledgeSpace:
+      type: object
+      required: [id, departmentId, name, visibilityLevel]
+      properties:
+        id: { type: string }
+        departmentId: { type: string }
+        name: { type: string }
+        visibilityLevel: { type: string, enum: [L1, L2, L3, L4] }
+    KnowledgeReview:
+      type: object
+      required: [type, decision, reviewerId, reviewedAt]
+      properties:
+        type: { type: string, enum: [CONTENT, PERMISSION] }
+        decision: { type: string, enum: [APPROVED, REJECTED] }
+        reviewerId: { type: string }
+        comment: { type: string }
+        reviewedAt: { type: string, format: date-time }
+    KnowledgeVersion:
+      type: object
+      required: [id, version, content, visibilityLevel, status, reviews, createdAt, createdBy]
+      properties:
+        id: { type: string }
+        version: { type: string }
+        content: { type: string }
+        visibilityLevel: { type: string, enum: [L1, L2, L3, L4] }
+        status:
+          type: string
+          enum: [DRAFT, PENDING_REVIEW, REJECTED, PUBLISHED, ARCHIVED]
+        reviews:
+          type: array
+          items:
+            $ref: "#/components/schemas/KnowledgeReview"
+        createdAt: { type: string, format: date-time }
+        createdBy: { type: string }
+    KnowledgeDocument:
+      type: object
+      required: [id, departmentId, knowledgeSpaceId, title, documentType, ownerId, createdAt, createdBy, versions]
+      properties:
+        id: { type: string }
+        departmentId: { type: string }
+        knowledgeSpaceId: { type: string }
+        title: { type: string }
+        documentType: { type: string }
+        ownerId: { type: string }
+        createdAt: { type: string, format: date-time }
+        createdBy: { type: string }
+        versions:
+          type: array
+          items:
+            $ref: "#/components/schemas/KnowledgeVersion"
+    CreateKnowledgeVersion:
+      type: object
+      additionalProperties: false
+      required: [version, content, visibilityLevel]
+      properties:
+        version: { type: string }
+        content: { type: string }
+        visibilityLevel: { type: string, enum: [L1, L2, L3, L4] }
+    CreateKnowledgeDocument:
+      allOf:
+        - $ref: "#/components/schemas/CreateKnowledgeVersion"
+        - type: object
+          additionalProperties: false
+          required: [departmentId, knowledgeSpaceId, title, documentType, ownerId]
+          properties:
+            departmentId: { type: string }
+            knowledgeSpaceId: { type: string }
+            title: { type: string }
+            documentType: { type: string }
+            ownerId: { type: string }
     ChatRequest:
       type: object
       additionalProperties: false
