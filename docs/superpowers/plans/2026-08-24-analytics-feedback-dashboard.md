@@ -35,10 +35,10 @@
 - Consumes: chronological visit and issue events with user, department, space, visibility, outcome, and timestamps.
 - Produces: `buildAnalyticsReport(events, filter, now)` with visits, questions, feedback counts, two resolution rates, evaluation rate, average/median confirmed seconds, qualification state, and issue rows.
 
-- [ ] **Step 1: Write failing tests for distinct visits, duplicate issue events, feedback formulas, hidden intervals, five-minute idle capping, resumed activity, 30-minute timeout, median time, empty data, and department filtering.**
-- [ ] **Step 2: Run `pnpm --filter @chengta/analytics test` and confirm the event report tests fail.**
-- [ ] **Step 3: Implement deterministic sorting, session grouping, active interval accumulation, outcome derivation, filters, and summary calculation without I/O.**
-- [ ] **Step 4: Run analytics tests and type checking; expect all edge cases to pass.**
+- [x] **Step 1: Write failing tests for distinct visits, duplicate issue events, feedback formulas, hidden intervals, five-minute idle capping, resumed activity, 30-minute timeout, median time, empty data, and department filtering.**
+- [x] **Step 2: Run `pnpm --filter @chengta/analytics test` and confirm the event report tests fail.**
+- [x] **Step 3: Implement deterministic sorting, session grouping, active interval accumulation, outcome derivation, filters, and summary calculation without I/O.**
+- [x] **Step 4: Run analytics tests and type checking; expect all edge cases to pass.**
 
 ### Task 2: Authenticated event, feedback, and report APIs
 
@@ -58,10 +58,10 @@
 - Consumes: `POST /api/events`, `POST /api/feedback`, and finance-L3 `GET /api/analytics/summary`.
 - Produces: server-attributed raw events and reproducible reports; the client cannot set `userId`.
 
-- [ ] **Step 1: Write failing tests for user attribution, event validation, idempotent feedback, non-manager denial, filter parsing, and timeout-unrated reporting.**
-- [ ] **Step 2: Implement an injectable repository and in-memory development repository that preserves raw events.**
-- [ ] **Step 3: Implement guarded controllers; event and feedback writes require login, while report reads require finance L3.**
-- [ ] **Step 4: Update the OpenAPI request, event, report, and error schemas and run API tests.**
+- [x] **Step 1: Write failing tests for user attribution, event validation, idempotent feedback, non-manager denial, filter parsing, and timeout-unrated reporting.**
+- [x] **Step 2: Implement an injectable repository and in-memory development repository that preserves raw events.**
+- [x] **Step 3: Implement guarded controllers; event and feedback writes require login, while report reads require finance L3.**
+- [x] **Step 4: Update the OpenAPI request, event, report, and error schemas and run API tests.**
 
 ### Task 3: H5 lifecycle instrumentation and optional feedback
 
@@ -75,10 +75,10 @@
 - Consumes: authenticated event and feedback endpoints.
 - Produces: one visit event per page visit, issue start/query/answer events, 30-second heartbeat, hidden/visible events, close-unrated behavior, and explicit solved/unsolved feedback.
 
-- [ ] **Step 1: Add failing API-client tests for event, feedback, and `keepalive` close requests.**
-- [ ] **Step 2: Track one `visitSessionId` per page load and one `issueSessionId` per new question.**
-- [ ] **Step 3: Track last interaction locally, send it with heartbeats, pause/resume on visibility changes, and close an unanswered prior issue as unrated.**
-- [ ] **Step 4: Persist solved/unsolved clicks without making either choice mandatory and update the employee end-to-end assertion.**
+- [x] **Step 1: Add failing API-client tests for event, feedback, and `keepalive` close requests.**
+- [x] **Step 2: Track one `visitSessionId` per page load and one `issueSessionId` per new question.**
+- [x] **Step 3: Track last interaction locally, send it with heartbeats, pause/resume on visibility changes, and close an unanswered prior issue as unrated.**
+- [x] **Step 4: Persist solved/unsolved clicks without making either choice mandatory and update the employee end-to-end assertion.**
 
 ### Task 4: Management dashboard and issue drill-down
 
@@ -94,19 +94,19 @@
 - Consumes: analytics summary with a date range and finance department filter.
 - Produces: overview/knowledge tabs, KPI cards, feedback distribution, sample qualification note, and anonymous issue rows.
 
-- [ ] **Step 1: Add API client typing and tests for dashboard filters.**
-- [ ] **Step 2: Build the responsive KPI overview with 7/30/90-day filters and explicit zero-data states.**
-- [ ] **Step 3: Show both resolution rates, evaluation rate, average and median confirmed time, and solved/unsolved/unrated counts without hiding low sample size.**
-- [ ] **Step 4: Add an end-to-end flow that records one solved question and verifies visits, questions, solved count, and dashboard rendering.**
+- [x] **Step 1: Add API client typing and tests for dashboard filters.**
+- [x] **Step 2: Build the responsive KPI overview with 7/30/90-day filters and explicit zero-data states.**
+- [x] **Step 3: Show both resolution rates, evaluation rate, average and median confirmed time, and solved/unsolved/unrated counts without hiding low sample size.**
+- [x] **Step 4: Add an end-to-end flow that records one solved question and verifies visits, questions, solved count, and dashboard rendering.**
 
 ### Task 5: Quality gate
 
 **Files:**
 - Modify: `docs/superpowers/plans/2026-08-24-analytics-feedback-dashboard.md`
 
-- [ ] **Step 1: Run `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, and `pnpm test:e2e`; expect all commands to pass.**
-- [ ] **Step 2: Inspect desktop and mobile dashboard screenshots, parse OpenAPI YAML, run `git diff --check`, and scan for credentials.**
-- [ ] **Step 3: Mark plan steps complete, commit the module, and merge it into `develop`.**
+- [x] **Step 1: Run `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, and `pnpm test:e2e`; expect all commands to pass.**
+- [x] **Step 2: Inspect desktop and mobile dashboard screenshots, parse OpenAPI YAML, run `git diff --check`, and scan for credentials.**
+- [x] **Step 3: Mark plan steps complete, commit the module, and merge it into `develop`.**
 
 ## Self-review
 
