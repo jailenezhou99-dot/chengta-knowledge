@@ -2,52 +2,45 @@ services:
   postgres:
     image: postgres:17-alpine
     environment:
-      POSTGRES_DB: chengta
-      POSTGRES_USER: chengta
-      POSTGRES_PASSWORD: chengta
+      POSTGRES_DB: ${POSTGRES_DB:-chengta}
+      POSTGRES_USER: ${POSTGRES_USER:-chengta}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
     volumes:
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U chengta -d chengta"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-chengta} -d ${POSTGRES_DB:-chengta}"]
       interval: 5s
       timeout: 3s
-      retries: 10
+      retries: 20
+    restart: unless-stopped
 
-  employee-web:
+  migrate:
+    image: chengta/database:${RELEASE_TAG:-local}
     build:
       context: ..
       dockerfile: deploy/Dockerfile
       args:
-        APP: "@chengta/employee-web"
+        APP: "@chengta/database"
+    command: ["pnpm", "db:migrate:deploy"]
     environment:
-      NEXT_PUBLIC_API_URL: http://api:4000
+      DATABASE_URL: postgresql://${POSTGRES_USER:-chengta}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-chengta}
     depends_on:
-      api:
+      postgres:
         condition: service_healthy
-    healthcheck:
-      test: ["CMD-SHELL", "wget -q -O - http://localhost:3000/health | grep employee-web:ok"]
-      interval: 10s
-      timeout: 5s
-      retries: 10
+    restart: "no"
 
-  admin-web:
-    build:
-      context: ..
-      dockerfile: deploy/Dockerfile
-      args:
-        APP: "@chengta/admin-web"
+  seed:
+    image: chengta/database:${RELEASE_TAG:-local}
+    command: ["pnpm", "db:seed"]
     environment:
-      NEXT_PUBLIC_API_URL: http://api:4000
+      DATABASE_URL: postgresql://${POSTGRES_USER:-chengta}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-chengta}
     depends_on:
-      api:
-        condition: service_healthy
-    healthcheck:
-      test: ["CMD-SHELL", "wget -q -O - http://localhost:3001/health | grep admin-web:ok"]
-      interval: 10s
-      timeout: 5s
-      retries: 10
+      migrate:
+        condition: service_completed_successfully
+    restart: "no"
 
   api:
+    image: chengta/api:${RELEASE_TAG:-local}
     build:
       context: ..
       dockerfile: deploy/Dockerfile
@@ -55,27 +48,74 @@ services:
         APP: "@chengta/api"
     environment:
       PORT: 4000
-      DATABASE_URL: postgresql://chengta:chengta@postgres:5432/chengta
+      DATABASE_URL: postgresql://${POSTGRES_USER:-chengta}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-chengta}
+      DATA_PERSISTENCE: postgres
+      OBJECT_STORAGE: ${OBJECT_STORAGE:-filesystem}
+      FILE_STORAGE_ROOT: /data/objects
+      S3_ENDPOINT: ${S3_ENDPOINT:-}
+      S3_REGION: ${S3_REGION:-us-east-1}
+      S3_BUCKET: ${S3_BUCKET:-chengta-knowledge}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
       AUTH_PROVIDER: dev
-      AUTH_SESSION_SECRET: local-development-only-change-me
-      KNOWLEDGE_PROVIDER: ${KNOWLEDGE_PROVIDER:-mock}
+      AUTH_ALLOW_DEV_LOGIN: ${AUTH_ALLOW_DEV_LOGIN:-false}
+      AUTH_COOKIE_SECURE: ${AUTH_COOKIE_SECURE:-false}
+      AUTH_SESSION_SECRET: ${AUTH_SESSION_SECRET:?AUTH_SESSION_SECRET is required}
+      KNOWLEDGE_PROVIDER: ${KNOWLEDGE_PROVIDER:-database}
       SAAS_KNOWLEDGE_BASE_URL: ${SAAS_KNOWLEDGE_BASE_URL:-}
       SAAS_KNOWLEDGE_BASE_API_KEY: ${SAAS_KNOWLEDGE_BASE_API_KEY:-}
       SAAS_KNOWLEDGE_BASE_ID: ${SAAS_KNOWLEDGE_BASE_ID:-}
       AI_PROVIDER_TIMEOUT_MS: ${AI_PROVIDER_TIMEOUT_MS:-10000}
+    volumes:
+      - source-files:/data/objects
     depends_on:
-      postgres:
-        condition: service_healthy
+      seed:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD-SHELL", "wget -q -O - http://localhost:4000/health | grep '\"status\":\"ok\"'"]
       interval: 10s
       timeout: 5s
-      retries: 10
+      retries: 20
+    restart: unless-stopped
+
+  employee-web:
+    image: chengta/employee-web:${RELEASE_TAG:-local}
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      args:
+        APP: "@chengta/employee-web"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://localhost:3000/health | grep employee-web:ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  admin-web:
+    image: chengta/admin-web:${RELEASE_TAG:-local}
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      args:
+        APP: "@chengta/admin-web"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://localhost:3001/health | grep admin-web:ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
 
   nginx:
     image: nginx:1.27-alpine
     ports:
-      - "8080:80"
+      - "${HTTP_PORT:-8080}:80"
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
     depends_on:
@@ -85,6 +125,8 @@ services:
         condition: service_healthy
       api:
         condition: service_healthy
+    restart: unless-stopped
 
 volumes:
   postgres-data:
+  source-files:

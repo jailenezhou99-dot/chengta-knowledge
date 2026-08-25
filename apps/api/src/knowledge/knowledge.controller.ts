@@ -1,5 +1,16 @@
 import type { UserContext } from "@chengta/auth";
-import { Body, Controller, Get, Inject, Param, Post, UseGuards } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Get,
+  Inject,
+  Param,
+  Post,
+  UploadedFile,
+  UseGuards,
+  UseInterceptors,
+} from "@nestjs/common";
+import { FileInterceptor } from "@nestjs/platform-express";
 import { CurrentUser } from "../auth/current-user.decorator.js";
 import { SessionGuard } from "../auth/session.guard.js";
 import { KnowledgeService } from "./knowledge.service.js";
@@ -9,11 +20,22 @@ import type {
   KnowledgeReviewDecision,
   KnowledgeReviewType,
 } from "./knowledge.types.js";
+import { KnowledgeUploadService } from "./knowledge-upload.service.js";
 
 @UseGuards(SessionGuard)
 @Controller("api/knowledge")
 export class KnowledgeController {
-  constructor(@Inject(KnowledgeService) private readonly service: KnowledgeService) {}
+  constructor(
+    @Inject(KnowledgeService) private readonly service: KnowledgeService,
+    @Inject(KnowledgeUploadService) private readonly uploads: KnowledgeUploadService,
+  ) {}
+
+  @Post("uploads")
+  @UseInterceptors(FileInterceptor("file", { limits: { fileSize: 10 * 1024 * 1024, files: 1 } }))
+  upload(@CurrentUser() user: UserContext, @UploadedFile() file: Express.Multer.File | undefined) {
+    this.service.ensureCanManage(user);
+    return this.uploads.upload(file);
+  }
 
   @Get("spaces")
   spaces(@CurrentUser() user: UserContext) {

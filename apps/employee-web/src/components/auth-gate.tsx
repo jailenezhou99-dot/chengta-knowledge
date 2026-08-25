@@ -66,7 +66,7 @@ export function AuthGate() {
           <p className="eyebrow">企业 AI 知识平台</p>
           <h1>成塔智库</h1>
           <p>请选择模拟账号进入财务知识问答。</p>
-          <div className="dev-warning">开发登录仅供本地测试，生产环境会强制关闭。</div>
+          <div className="dev-warning">模拟账号仅供本地或受控 UAT，正式环境默认关闭。</div>
           {error ? <p className="login-error">{error}</p> : null}
           <div className="user-list">
             {users.map((candidate) => (

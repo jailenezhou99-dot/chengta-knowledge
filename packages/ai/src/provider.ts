@@ -35,6 +35,12 @@ export interface ProviderDocument {
   id: string;
   title: string;
   content: string;
+  versionId?: string;
+  version?: string;
+  effectiveDate?: string;
+  departmentId?: string;
+  knowledgeSpaceId?: string;
+  visibilityLevel?: VisibilityLevel;
 }
 
 export interface KnowledgeProvider {
@@ -89,6 +95,16 @@ export class MockKnowledgeProvider implements KnowledgeProvider {
   }
 
   async getDocument(id: string): Promise<ProviderDocument> {
-    return { id, title: "模拟财务制度", content: "模拟资料正文" };
+    return {
+      id,
+      title: "模拟财务制度",
+      content: "模拟资料正文",
+      versionId: "mock-version",
+      version: "V1.0",
+      effectiveDate: "2026-08-01",
+      departmentId: "finance",
+      knowledgeSpaceId: "finance-l1",
+      visibilityLevel: "L1",
+    };
   }
 }

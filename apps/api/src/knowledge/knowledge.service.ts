@@ -1,5 +1,5 @@
 import { resolveAllowedLevels, type UserContext } from "@chengta/auth";
-import { ForbiddenException, Inject, Injectable } from "@nestjs/common";
+import { BadRequestException, ForbiddenException, Inject, Injectable } from "@nestjs/common";
 import { KNOWLEDGE_REPOSITORY, type KnowledgeRepository } from "./knowledge.repository.js";
 import type {
   CreateKnowledgeDocumentInput,
@@ -29,11 +29,18 @@ export class KnowledgeService {
 
   createDocument(user: UserContext, input: CreateKnowledgeDocumentInput) {
     this.requireFinanceManager(user);
-    return this.repository.createDocument(input, user.id);
+    this.validateVersionInput(input);
+    if (!input.title?.trim() || input.title.length > 200) {
+      throw new BadRequestException(
+        "Document title is required and must not exceed 200 characters",
+      );
+    }
+    return this.repository.createDocument({ ...input, ownerId: user.id }, user.id);
   }
 
   createVersion(user: UserContext, documentId: string, input: CreateKnowledgeVersionInput) {
     this.requireFinanceManager(user);
+    this.validateVersionInput(input);
     return this.repository.createVersion(documentId, input, user.id);
   }
 
@@ -61,6 +68,22 @@ export class KnowledgeService {
   archiveVersion(user: UserContext, versionId: string) {
     this.requireFinanceManager(user);
     return this.repository.archiveVersion(versionId);
+  }
+
+  ensureCanManage(user: UserContext) {
+    this.requireFinanceManager(user);
+  }
+
+  private validateVersionInput(input: CreateKnowledgeVersionInput) {
+    if (!input?.version?.trim() || !input.content?.trim() || input.content.length > 1_000_000) {
+      throw new BadRequestException("Version and extracted content are required");
+    }
+    if (
+      input.sourceSize !== undefined &&
+      (input.sourceSize < 0 || input.sourceSize > 10 * 1024 * 1024)
+    ) {
+      throw new BadRequestException("Source file size is invalid");
+    }
   }
 
   private requireFinanceManager(user: UserContext) {

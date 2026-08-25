@@ -6,6 +6,9 @@ coverage/
 playwright-report/
 test-results/
 .env
+deploy/.env.production
+deploy/backups/
+.data/
 .env.local
 .env.*.local
 !.env.example

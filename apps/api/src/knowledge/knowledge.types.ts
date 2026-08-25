@@ -33,6 +33,10 @@ export interface KnowledgeVersionRecord {
   status: KnowledgeVersionStatus;
   effectiveDate?: string;
   reviewDate?: string;
+  objectKey?: string;
+  sourceFileName?: string;
+  sourceMimeType?: string;
+  sourceSize?: number;
   reviews: KnowledgeReviewRecord[];
   createdAt: string;
   createdBy: string;
@@ -59,10 +63,18 @@ export interface CreateKnowledgeDocumentInput {
   version: string;
   content: string;
   visibilityLevel: VisibilityLevel;
+  objectKey?: string;
+  sourceFileName?: string;
+  sourceMimeType?: string;
+  sourceSize?: number;
 }
 
 export interface CreateKnowledgeVersionInput {
   version: string;
   content: string;
   visibilityLevel: VisibilityLevel;
+  objectKey?: string;
+  sourceFileName?: string;
+  sourceMimeType?: string;
+  sourceSize?: number;
 }

@@ -3,11 +3,11 @@ import { ForbiddenException, UnauthorizedException } from "@nestjs/common";
 import { describe, expect, it } from "vitest";
 import { AuthService } from "./auth.service.js";
 
-function createService(nodeEnv = "development") {
+function createService(nodeEnv = "development", allowDevelopmentLogin = false) {
   return new AuthService(
     new DevAuthProvider(),
     new SessionTokenService("development-test-secret"),
-    nodeEnv,
+    { nodeEnv, allowDevelopmentLogin },
   );
 }
 
@@ -24,6 +24,10 @@ describe("AuthService", () => {
     await expect(createService("production").listDevelopmentUsers()).rejects.toBeInstanceOf(
       ForbiddenException,
     );
+  });
+
+  it("allows fixture login in production only with the explicit UAT gate", async () => {
+    await expect(createService("production", true).listDevelopmentUsers()).resolves.toHaveLength(5);
   });
 
   it("rejects missing sessions", async () => {

@@ -1,7 +1,13 @@
 "use client";
 
 import { type FormEvent, useCallback, useEffect, useState } from "react";
-import { type AdminUser, adminApi, type KnowledgeDocument, type KnowledgeSpace } from "../lib/api";
+import {
+  type AdminUser,
+  adminApi,
+  type KnowledgeDocument,
+  type KnowledgeSpace,
+  type KnowledgeUploadResult,
+} from "../lib/api";
 
 export function KnowledgeManager({ user }: { user: AdminUser }) {
   const [spaces, setSpaces] = useState<KnowledgeSpace[]>([]);
@@ -9,6 +15,8 @@ export function KnowledgeManager({ user }: { user: AdminUser }) {
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [spaceId, setSpaceId] = useState("finance-l1");
+  const [source, setSource] = useState<KnowledgeUploadResult | null>(null);
+  const [fileInputKey, setFileInputKey] = useState(0);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -54,11 +62,34 @@ export function KnowledgeManager({ user }: { user: AdminUser }) {
           version: "V1.0",
           content: content.trim(),
           visibilityLevel: space.visibilityLevel,
+          objectKey: source?.objectKey,
+          sourceFileName: source?.sourceFileName,
+          sourceMimeType: source?.sourceMimeType,
+          sourceSize: source?.sourceSize,
         }),
       "资料草稿已创建",
     );
     setTitle("");
     setContent("");
+    setSource(null);
+    setFileInputKey((value) => value + 1);
+  }
+
+  async function upload(file: File | undefined) {
+    if (!file) return;
+    setBusy(true);
+    setMessage(null);
+    try {
+      const result = await adminApi.uploadDocument(file);
+      setSource(result);
+      setContent(result.content);
+      if (!title.trim()) setTitle(result.sourceFileName.replace(/\.[^.]+$/, ""));
+      setMessage("文件已私密上传，提取正文可在发布前继续编辑");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "文件上传失败");
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -75,6 +106,26 @@ export function KnowledgeManager({ user }: { user: AdminUser }) {
       <section className="create-card">
         <h2>创建资料草稿</h2>
         <form onSubmit={create}>
+          <label className="file-field wide">
+            上传资料文件（可选）
+            <input
+              key={fileInputKey}
+              type="file"
+              accept=".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown"
+              disabled={busy}
+              onChange={(event) => void upload(event.target.files?.[0])}
+            />
+            <small>支持 PDF、DOCX、TXT、Markdown，单个文件不超过 10 MB；原件私密保存。</small>
+          </label>
+          {source ? (
+            <div className="upload-result wide">
+              <strong>{source.sourceFileName}</strong>
+              <span>
+                {Math.max(1, Math.round(source.sourceSize / 1024))} KB · 已提取{" "}
+                {source.content.length} 字
+              </span>
+            </div>
+          ) : null}
           <label>
             资料名称
             <input value={title} onChange={(event) => setTitle(event.target.value)} required />
@@ -90,7 +141,7 @@ export function KnowledgeManager({ user }: { user: AdminUser }) {
             </select>
           </label>
           <label className="wide">
-            模拟正文
+            提取正文（可编辑）
             <textarea
               value={content}
               onChange={(event) => setContent(event.target.value)}
@@ -134,6 +185,7 @@ export function KnowledgeManager({ user }: { user: AdminUser }) {
                 <p>
                   {document.knowledgeSpaceId} · {version.version} · {version.visibilityLevel}
                 </p>
+                {version.sourceFileName ? <p>原件：{version.sourceFileName}</p> : null}
               </div>
               <div className="review-state">
                 <span>内容审核 {contentApproved ? "✓" : "—"}</span>

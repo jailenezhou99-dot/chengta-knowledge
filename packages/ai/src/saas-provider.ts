@@ -70,7 +70,17 @@ function isProviderAnswer(value: unknown): value is ProviderAnswer {
 }
 
 function isProviderDocument(value: unknown): value is ProviderDocument {
-  return isObject(value) && isString(value.id) && isString(value.title) && isString(value.content);
+  return (
+    isObject(value) &&
+    isString(value.id) &&
+    isString(value.title) &&
+    isString(value.content) &&
+    (value.departmentId === undefined || isString(value.departmentId)) &&
+    (value.knowledgeSpaceId === undefined || isString(value.knowledgeSpaceId)) &&
+    (value.visibilityLevel === undefined ||
+      (isString(value.visibilityLevel) &&
+        visibilityLevels.includes(value.visibilityLevel as (typeof visibilityLevels)[number])))
+  );
 }
 
 export class SaasKnowledgeProvider implements KnowledgeProvider {

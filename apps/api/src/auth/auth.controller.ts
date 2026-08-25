@@ -6,6 +6,11 @@ import { CurrentUser } from "./current-user.decorator.js";
 import { SessionGuard } from "./session.guard.js";
 import { AUTH_COOKIE_NAME } from "./tokens.js";
 
+function secureCookie() {
+  const configured = process.env.AUTH_COOKIE_SECURE;
+  return configured === undefined ? process.env.NODE_ENV === "production" : configured === "true";
+}
+
 @Controller("api/auth")
 export class AuthController {
   constructor(@Inject(AuthService) private readonly authService: AuthService) {}
@@ -24,7 +29,7 @@ export class AuthController {
     response.cookie(AUTH_COOKIE_NAME, session.token, {
       httpOnly: true,
       sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
+      secure: secureCookie(),
       maxAge: 8 * 60 * 60 * 1000,
       path: "/",
     });
@@ -48,7 +53,7 @@ export class AuthController {
     response.clearCookie(AUTH_COOKIE_NAME, {
       httpOnly: true,
       sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
+      secure: secureCookie(),
       path: "/",
     });
   }

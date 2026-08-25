@@ -68,7 +68,14 @@ class FakeProvider implements KnowledgeProvider {
   }
 
   async getDocument(id: string): Promise<ProviderDocument> {
-    return { id, title: "制度", content: "正文" };
+    return {
+      id,
+      title: "制度",
+      content: "正文",
+      departmentId: "finance",
+      knowledgeSpaceId: "finance-l1",
+      visibilityLevel: "L1",
+    };
   }
 }
 
@@ -162,5 +169,23 @@ describe("AiQuestionService", () => {
       citations: [],
       message: "问答服务暂时不可用，请稍后重试。",
     });
+  });
+
+  it("returns source content only when its department and space are authorized", async () => {
+    const service = new AiQuestionService(new FakeProvider([l1Result]));
+    await expect(
+      service.getDocument({
+        documentId: "doc-l1",
+        departmentId: "finance",
+        allowedSpaceIds: ["finance-l1"],
+      }),
+    ).resolves.toMatchObject({ content: "正文", knowledgeSpaceId: "finance-l1" });
+    await expect(
+      service.getDocument({
+        documentId: "doc-l1",
+        departmentId: "finance",
+        allowedSpaceIds: ["finance-l2"],
+      }),
+    ).resolves.toBeNull();
   });
 });

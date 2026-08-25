@@ -1,4 +1,8 @@
+"use client";
+
 import type { ChatResponse } from "@chengta/shared";
+import { useState } from "react";
+import { api, type EmployeeDocument } from "../lib/api";
 
 const sectionLabels: Array<[keyof NonNullable<ChatResponse["sections"]>, string]> = [
   ["scenario", "适用场景"],
@@ -10,6 +14,22 @@ const sectionLabels: Array<[keyof NonNullable<ChatResponse["sections"]>, string]
 ];
 
 export function AnswerCard({ answer }: { answer: ChatResponse }) {
+  const [document, setDocument] = useState<EmployeeDocument | null>(null);
+  const [documentError, setDocumentError] = useState<string | null>(null);
+  const [loadingDocument, setLoadingDocument] = useState(false);
+
+  async function viewDocument(documentId: string) {
+    setLoadingDocument(true);
+    setDocumentError(null);
+    try {
+      setDocument(await api.document(documentId));
+    } catch {
+      setDocumentError("原文暂时无法读取，可能已作废或超出当前权限。");
+    } finally {
+      setLoadingDocument(false);
+    }
+  }
+
   if (answer.status !== "answered" || !answer.sections) {
     return (
       <section className="answer-card answer-state" aria-live="polite">
@@ -45,12 +65,38 @@ export function AnswerCard({ answer }: { answer: ChatResponse }) {
         <h3>引用资料</h3>
         {answer.citations.map((citation) => (
           <article key={`${citation.documentId}-${citation.versionId}`}>
-            <strong>{citation.title}</strong>
-            <span>
-              {citation.version} · 生效日期 {citation.effectiveDate}
-            </span>
+            <div>
+              <strong>{citation.title}</strong>
+              <span>
+                {citation.version} · 生效日期 {citation.effectiveDate}
+              </span>
+            </div>
+            <button
+              type="button"
+              disabled={loadingDocument}
+              onClick={() => void viewDocument(citation.documentId)}
+            >
+              {loadingDocument ? "读取中…" : "查看原文"}
+            </button>
           </article>
         ))}
+        {documentError ? <p className="document-error">{documentError}</p> : null}
+        {document ? (
+          <section className="source-document" aria-label="资料原文">
+            <div>
+              <div>
+                <strong>{document.title}</strong>
+                <span>
+                  {document.version ?? "当前版本"} · {document.visibilityLevel ?? "已授权"}
+                </span>
+              </div>
+              <button type="button" onClick={() => setDocument(null)}>
+                关闭
+              </button>
+            </div>
+            <pre>{document.content}</pre>
+          </section>
+        ) : null}
       </div>
     </section>
   );
