@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build:deps": "pnpm --filter @chengta/auth build && pnpm --filter @chengta/ai build",
+    "build:deps": "pnpm --filter @chengta/auth build && pnpm --filter @chengta/ai build && pnpm --filter @chengta/analytics build",
     "predev": "pnpm run build:deps",
     "dev": "tsx watch src/main.ts",
     "start": "node dist/main.js",
@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@chengta/ai": "workspace:*",
+    "@chengta/analytics": "workspace:*",
     "@chengta/auth": "workspace:*",
     "@chengta/shared": "workspace:*",
     "@nestjs/common": "11.2.1",

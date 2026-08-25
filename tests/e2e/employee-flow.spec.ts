@@ -18,5 +18,7 @@ test("employee can log in, ask a finance question, and see citations", async ({ 
   await expect(page.getByText("模拟财务制度")).toBeVisible();
   await expect(page.getByRole("button", { name: "已解决" })).toBeVisible();
   await expect(page.getByRole("button", { name: "未解决" })).toBeVisible();
+  await page.getByRole("button", { name: "已解决" }).click();
+  await expect(page.getByText("反馈已记录：“已解决”。")).toBeVisible();
   await page.screenshot({ path: "test-results/employee-flow-mobile.png", fullPage: true });
 });

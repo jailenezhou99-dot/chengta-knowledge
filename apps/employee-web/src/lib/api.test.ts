@@ -33,4 +33,34 @@ describe("employee API client", () => {
       expect.objectContaining({ method: "POST", credentials: "include" }),
     );
   });
+
+  it("records server-attributed events and feedback with unload keepalive", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 204 }));
+    const client = createApiClient(fetcher, "http://api.test");
+    await client.track(
+      {
+        eventId: "event-1",
+        eventType: "session_close",
+        visitSessionId: "visit-1",
+        issueSessionId: "issue-1",
+        departmentId: "finance",
+        feedbackStatus: "unrated",
+        occurredAt: "2026-08-24T00:00:00.000Z",
+      },
+      true,
+    );
+    await client.feedback({ sessionId: "issue-1", status: "solved" });
+
+    expect(fetcher).toHaveBeenNthCalledWith(
+      1,
+      "http://api.test/api/events",
+      expect.objectContaining({ method: "POST", keepalive: true, credentials: "include" }),
+    );
+    expect(fetcher.mock.calls[0]?.[1]?.body).not.toContain("userId");
+    expect(fetcher).toHaveBeenNthCalledWith(
+      2,
+      "http://api.test/api/feedback",
+      expect.objectContaining({ method: "POST", credentials: "include" }),
+    );
+  });
 });
