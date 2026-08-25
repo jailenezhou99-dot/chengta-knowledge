@@ -93,7 +93,7 @@
 - [x] Validate Compose and Nginx syntax with locally available parsers; if Docker is unavailable, state that container execution remains an external acceptance step rather than claiming it passed.
 - [x] Scan tracked files for credentials and inspect desktop/mobile screenshots.
 - [x] Audit every explicit MVP requirement against files, tests, runtime evidence, or a clearly named external UAT prerequisite.
-- [ ] Merge to `develop`, fast-forward `main`, tag `v0.1.0`, and leave a clean worktree.
+- [x] Merge to `develop`, fast-forward `main`, tag `v0.1.0`, and leave a clean worktree.
 
 ## Self-review
 
