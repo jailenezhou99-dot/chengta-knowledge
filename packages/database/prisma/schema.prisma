@@ -1,6 +1,10 @@
 generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  provider               = "prisma-client"
+  output                 = "../src/generated/prisma"
+  runtime                = "nodejs"
+  moduleFormat           = "esm"
+  generatedFileExtension = "ts"
+  importFileExtension    = "js"
 }
 
 datasource db {
@@ -165,6 +169,9 @@ model DocumentVersion {
   version          String
   content          String?
   objectKey        String?
+  sourceFileName   String?
+  sourceMimeType   String?
+  sourceSize       Int?
   visibilityLevel VisibilityLevel
   status           DocumentStatus  @default(DRAFT)
   effectiveDate    DateTime?

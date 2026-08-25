@@ -180,6 +180,41 @@ button:disabled {
   background: #fbfcfe;
 }
 
+.create-card .file-field {
+  padding: 18px;
+  border: 1px dashed #bfc6d8;
+  border-radius: 12px;
+  background: #f8f9ff;
+}
+
+.create-card .file-field input {
+  height: auto;
+  padding: 10px;
+  border-style: solid;
+  background: white;
+}
+
+.file-field small {
+  color: #7a8294;
+  font-weight: 500;
+}
+
+.upload-result {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  color: #236f51;
+  background: #e5f6ed;
+  font-size: 12px;
+}
+
+.upload-result span {
+  color: #54816d;
+}
+
 .create-card input,
 .create-card select {
   height: 44px;

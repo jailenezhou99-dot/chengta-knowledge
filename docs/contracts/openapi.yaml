@@ -106,6 +106,31 @@ paths:
                 items:
                   $ref: "#/components/schemas/KnowledgeSpace"
         "403": { description: 财务权限低于L3 }
+  /api/knowledge/uploads:
+    post:
+      operationId: uploadKnowledgeDocument
+      description: 私密保存原件并提取可编辑正文；仅财务L3及以上账号可用。
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        "201":
+          description: 原件已保存且正文已提取
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KnowledgeUploadResult"
+        "400": { description: 文件缺失、不支持、无正文或解析失败 }
+        "401": { description: 未登录或会话失效 }
+        "403": { description: 财务权限低于L3 }
   /api/knowledge/documents:
     get:
       operationId: listKnowledgeDocuments
@@ -251,6 +276,21 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
+  /api/chat/documents/{documentId}:
+    get:
+      operationId: getPublishedSourceDocument
+      description: 仅在当前账号有权访问资料所在空间时返回已发布原文。
+      parameters:
+        - $ref: "#/components/parameters/DocumentId"
+      responses:
+        "200":
+          description: 当前已发布原文与权限元数据
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProviderDocument"
+        "401": { description: 未登录或会话失效 }
+        "404": { description: 资料不存在、已作废或当前账号无权访问 }
   /api/feedback:
     post:
       operationId: createFeedback
@@ -386,6 +426,10 @@ components:
         id: { type: string }
         version: { type: string }
         content: { type: string }
+        objectKey: { type: string }
+        sourceFileName: { type: string }
+        sourceMimeType: { type: string }
+        sourceSize: { type: integer, minimum: 0 }
         visibilityLevel: { type: string, enum: [L1, L2, L3, L4] }
         status:
           type: string
@@ -419,6 +463,32 @@ components:
       properties:
         version: { type: string }
         content: { type: string }
+        visibilityLevel: { type: string, enum: [L1, L2, L3, L4] }
+        objectKey: { type: string }
+        sourceFileName: { type: string }
+        sourceMimeType: { type: string }
+        sourceSize: { type: integer, minimum: 0 }
+    KnowledgeUploadResult:
+      type: object
+      required: [objectKey, sourceFileName, sourceMimeType, sourceSize, content]
+      properties:
+        objectKey: { type: string }
+        sourceFileName: { type: string }
+        sourceMimeType: { type: string }
+        sourceSize: { type: integer, minimum: 0 }
+        content: { type: string }
+    ProviderDocument:
+      type: object
+      required: [id, title, content, departmentId, knowledgeSpaceId, visibilityLevel]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        content: { type: string }
+        versionId: { type: string }
+        version: { type: string }
+        effectiveDate: { type: string, format: date }
+        departmentId: { type: string }
+        knowledgeSpaceId: { type: string }
         visibilityLevel: { type: string, enum: [L1, L2, L3, L4] }
     CreateKnowledgeDocument:
       allOf:

@@ -1,5 +1,5 @@
 import type { ChatResponse, Citation } from "@chengta/shared";
-import type { KnowledgeProvider, SearchInput, SearchResult } from "./provider.js";
+import type { KnowledgeProvider, ProviderDocument, SearchInput, SearchResult } from "./provider.js";
 
 export type AiQuestionResponse = Omit<ChatResponse, "answerId">;
 
@@ -108,6 +108,27 @@ export class AiQuestionService {
         citations: [],
         message: "问答服务暂时不可用，请稍后重试。",
       };
+    }
+  }
+
+  async getDocument(input: {
+    documentId: string;
+    departmentId: string;
+    allowedSpaceIds: string[];
+  }): Promise<ProviderDocument | null> {
+    try {
+      const document = await this.provider.getDocument(input.documentId);
+      if (
+        !document.departmentId ||
+        !document.knowledgeSpaceId ||
+        document.departmentId !== input.departmentId ||
+        !input.allowedSpaceIds.includes(document.knowledgeSpaceId)
+      ) {
+        return null;
+      }
+      return document;
+    } catch {
+      return null;
     }
   }
 }

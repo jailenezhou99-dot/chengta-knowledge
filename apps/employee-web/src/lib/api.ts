@@ -42,6 +42,18 @@ export interface TrackEventInput {
   metadata?: Record<string, unknown>;
 }
 
+export interface EmployeeDocument {
+  id: string;
+  title: string;
+  content: string;
+  versionId?: string;
+  version?: string;
+  effectiveDate?: string;
+  departmentId?: string;
+  knowledgeSpaceId?: string;
+  visibilityLevel?: VisibilityLevel;
+}
+
 export class ApiRequestError extends Error {
   constructor(
     message: string,
@@ -53,7 +65,8 @@ export class ApiRequestError extends Error {
 
 export function createApiClient(
   fetcher: typeof fetch = fetch,
-  baseUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000",
+  baseUrl = process.env.NEXT_PUBLIC_API_URL ??
+    (process.env.NODE_ENV === "production" ? "" : "http://localhost:4000"),
 ) {
   async function request<T>(path: string, init?: RequestInit): Promise<T> {
     const response = await fetcher(`${baseUrl}${path}`, {
@@ -91,6 +104,8 @@ export function createApiClient(
         method: "POST",
         body: JSON.stringify(input),
       }),
+    document: (documentId: string) =>
+      request<EmployeeDocument>(`/api/chat/documents/${encodeURIComponent(documentId)}`),
     track: (input: TrackEventInput, keepalive = false) =>
       request<void>("/api/events", {
         method: "POST",

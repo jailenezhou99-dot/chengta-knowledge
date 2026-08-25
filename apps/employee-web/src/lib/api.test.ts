@@ -34,6 +34,20 @@ describe("employee API client", () => {
     );
   });
 
+  it("loads cited source documents through the guarded chat route", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(JSON.stringify({ id: "doc-1", title: "制度", content: "原文" }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      }),
+    );
+    await createApiClient(fetcher, "http://api.test").document("doc/1");
+    expect(fetcher).toHaveBeenCalledWith(
+      "http://api.test/api/chat/documents/doc%2F1",
+      expect.objectContaining({ credentials: "include" }),
+    );
+  });
+
   it("records server-attributed events and feedback with unload keepalive", async () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 204 }));
     const client = createApiClient(fetcher, "http://api.test");

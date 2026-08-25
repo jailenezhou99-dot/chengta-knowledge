@@ -138,7 +138,16 @@ export class MemoryKnowledgeRepository implements KnowledgeRepository {
   }
 
   private newVersion(
-    input: Pick<CreateKnowledgeDocumentInput, "version" | "content" | "visibilityLevel">,
+    input: Pick<
+      CreateKnowledgeDocumentInput,
+      | "version"
+      | "content"
+      | "visibilityLevel"
+      | "objectKey"
+      | "sourceFileName"
+      | "sourceMimeType"
+      | "sourceSize"
+    >,
     actorId: string,
     createdAt = new Date().toISOString(),
   ): KnowledgeVersionRecord {
@@ -146,6 +155,10 @@ export class MemoryKnowledgeRepository implements KnowledgeRepository {
       id: randomUUID(),
       version: input.version,
       content: input.content,
+      objectKey: input.objectKey,
+      sourceFileName: input.sourceFileName,
+      sourceMimeType: input.sourceMimeType,
+      sourceSize: input.sourceSize,
       visibilityLevel: input.visibilityLevel,
       status: "DRAFT",
       reviews: [],

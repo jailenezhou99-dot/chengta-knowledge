@@ -278,14 +278,66 @@ h1 {
 }
 
 .citations article {
+  align-items: center;
   display: flex;
   justify-content: space-between;
   gap: 16px;
   color: #174a73;
 }
 
+.citations article > div {
+  display: grid;
+  gap: 4px;
+}
+
 .citations article span {
   color: #667085;
+}
+
+.citations article button,
+.source-document button {
+  padding: 8px 12px;
+  border: 1px solid #b9c8d5;
+  border-radius: 8px;
+  color: #0879d1;
+  background: white;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.source-document {
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid #bcd5e5;
+  border-radius: 12px;
+  background: #f7fbfe;
+}
+
+.source-document > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.source-document > div > div {
+  display: grid;
+  gap: 4px;
+}
+
+.source-document pre {
+  max-height: 360px;
+  margin: 14px 0 0;
+  overflow: auto;
+  color: #27374a;
+  font: inherit;
+  line-height: 1.7;
+  white-space: pre-wrap;
+}
+
+.document-error {
+  color: #8c2f2f;
+  font-size: 14px;
 }
 
 .feedback-card > div {

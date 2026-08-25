@@ -1,7 +1,7 @@
 import type { FeedbackStatus, VisibilityLevel } from "./contracts.js";
 
 export const activityEventTypes = [
-  "visit_start",
+  "visit",
   "issue_start",
   "query_submit",
   "answer_rendered",
@@ -15,8 +15,8 @@ export const activityEventTypes = [
 export type ActivityEventType = (typeof activityEventTypes)[number];
 
 export interface ActivityEventInput {
+  eventId: string;
   eventType: ActivityEventType;
-  userId: string;
   visitSessionId: string;
   issueSessionId?: string;
   departmentId: string;

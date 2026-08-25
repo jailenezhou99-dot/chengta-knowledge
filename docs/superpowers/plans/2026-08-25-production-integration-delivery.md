@@ -4,9 +4,9 @@
 
 **Goal:** Turn the verified functional MVP into a durable, self-contained deployment with PostgreSQL persistence, real document upload, repository-backed retrieval, repeatable container initialization, and auditable operating instructions.
 
-**Architecture:** Keep repository interfaces and use in-memory implementations when `DATA_PERSISTENCE=memory`; use shared Prisma repositories when `DATA_PERSISTENCE=postgres`. Store original files in S3-compatible storage, extract approved text into versioned database records, and make published records searchable through a database provider when no external SaaS is configured. Docker Compose initializes PostgreSQL, object storage, migrations, and safe fixture accounts before starting the web/API services.
+**Architecture:** Keep repository interfaces and use in-memory implementations when `DATA_PERSISTENCE=memory`; use shared Prisma repositories when `DATA_PERSISTENCE=postgres`. Store original files in a private durable volume for self-contained UAT or S3-compatible storage for production, extract approved text into versioned database records, and make published records searchable through a database provider when no external SaaS is configured. Docker Compose initializes PostgreSQL, migrations, safe fixture accounts, and durable source storage before starting the web/API services.
 
-**Tech Stack:** PostgreSQL 17, Prisma 7.9.1, NestJS 11, S3-compatible MinIO, AWS SDK v3, PDF/DOCX/TXT extraction, Docker Compose, Nginx, Vitest, Playwright.
+**Tech Stack:** PostgreSQL 17, Prisma 7.9.1, NestJS 11, private filesystem/S3 storage, AWS SDK v3, PDF/DOCX/TXT extraction, Docker Compose, Nginx, Vitest, Playwright.
 
 ## Global Constraints
 
@@ -35,10 +35,10 @@
 - Modify: `apps/api/package.json`
 - Modify: `apps/api/src/app.module.ts`
 
-- [ ] Write schema and seed tests for all five UAT users, finance L1-L4 spaces, document source metadata, and activity event indexes.
-- [ ] Generate and validate a full initial PostgreSQL migration from the Prisma schema.
-- [ ] Add an idempotent seed command and a shared Nest Prisma client that disconnects cleanly.
-- [ ] Keep memory mode as the default when no database configuration is present.
+- [x] Write schema and seed tests for all five UAT users, finance L1-L4 spaces, document source metadata, and activity event indexes.
+- [x] Generate and validate a full initial PostgreSQL migration from the Prisma schema.
+- [x] Add an idempotent seed command and a shared Nest Prisma client that disconnects cleanly.
+- [x] Keep memory mode as the default when no database configuration is present.
 
 ### Task 2: Durable knowledge, analytics, and database retrieval providers
 
@@ -49,10 +49,10 @@
 - Create: repository/provider unit tests under their corresponding modules.
 - Modify: knowledge, analytics, and chat modules to select providers from configuration.
 
-- [ ] Implement Prisma transactions for document creation, versions, dual review, publish, archive, and replacement of prior published versions.
-- [ ] Persist every raw analytics event idempotently and reconstruct the same shared report shape after restart.
-- [ ] Search only published versions in caller-authorized spaces and return canonical citations and original content metadata.
-- [ ] Prove L1-L4 isolation and publication status with provider tests.
+- [x] Implement Prisma transactions for document creation, versions, dual review, publish, archive, and replacement of prior published versions.
+- [x] Persist every raw analytics event idempotently and reconstruct the same shared report shape after restart.
+- [x] Search only published versions in caller-authorized spaces and return canonical citations and original content metadata.
+- [x] Prove L1-L4 isolation and publication status with provider tests.
 
 ### Task 3: Private file upload, extraction, preview, and source metadata
 
@@ -63,10 +63,10 @@
 - Modify: knowledge types/repositories and admin API/UI.
 - Modify: `.env.example`, OpenAPI, package manifests, and lockfile.
 
-- [ ] Add failing tests for supported PDF/DOCX/TXT/MD uploads, unsupported types, size limit, sanitized names, storage errors, and parser errors.
-- [ ] Store original bytes behind an object-storage interface and return extracted text plus an opaque object key.
-- [ ] Replace “模拟正文” with file selection plus editable extracted-text preview while retaining manual text entry.
-- [ ] Persist source filename, MIME type, size, and object key on the version record.
+- [x] Add failing tests for supported PDF/DOCX/TXT/MD uploads, unsupported types, size limit, sanitized names, storage errors, and parser errors.
+- [x] Store original bytes behind an object-storage interface and return extracted text plus an opaque object key.
+- [x] Replace “模拟正文” with file selection plus editable extracted-text preview while retaining manual text entry.
+- [x] Persist source filename, MIME type, size, and object key on the version record.
 
 ### Task 4: Container startup, same-origin routing, UAT login gate, and operations
 
@@ -76,10 +76,10 @@
 - Modify: API auth configuration and both web API clients.
 - Modify: `README.md` and create `docs/operations/deployment-runbook.md`.
 
-- [ ] Add migration, seed, MinIO initialization, PostgreSQL, and readiness dependencies to Compose.
-- [ ] Proxy `/api` from both web hosts and use same-origin API calls in production builds.
-- [ ] Require explicit UAT login enablement and document the SSO handoff required before public production use.
-- [ ] Add safe backup, restore, image rollback, smoke-test, HTTPS/domain, monitoring, and ICP readiness instructions.
+- [x] Add migration, seed, private source volume, PostgreSQL, and readiness dependencies to Compose.
+- [x] Proxy `/api` from both web hosts and use same-origin API calls in production builds.
+- [x] Require explicit UAT login enablement and document the SSO handoff required before public production use.
+- [x] Add safe backup, restore, image rollback, smoke-test, HTTPS/domain, monitoring, and ICP readiness instructions.
 
 ### Task 5: Release audit and evidence
 
@@ -89,10 +89,10 @@
 - Create: `docs/operations/release-notes-v0.1.0.md`
 - Modify: CI, root scripts, and this plan where evidence requires it.
 
-- [ ] Run schema validation, migration reproducibility, lint, typecheck, unit, build, and all browser tests.
-- [ ] Validate Compose and Nginx syntax with locally available parsers; if Docker is unavailable, state that container execution remains an external acceptance step rather than claiming it passed.
-- [ ] Scan tracked files for credentials and inspect desktop/mobile screenshots.
-- [ ] Audit every explicit MVP requirement against files, tests, runtime evidence, or a clearly named external UAT prerequisite.
+- [x] Run schema validation, migration reproducibility, lint, typecheck, unit, build, and all browser tests.
+- [x] Validate Compose and Nginx syntax with locally available parsers; if Docker is unavailable, state that container execution remains an external acceptance step rather than claiming it passed.
+- [x] Scan tracked files for credentials and inspect desktop/mobile screenshots.
+- [x] Audit every explicit MVP requirement against files, tests, runtime evidence, or a clearly named external UAT prerequisite.
 - [ ] Merge to `develop`, fast-forward `main`, tag `v0.1.0`, and leave a clean worktree.
 
 ## Self-review

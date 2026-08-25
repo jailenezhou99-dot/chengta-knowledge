@@ -15,7 +15,9 @@
     "test": "turbo test",
     "test:e2e": "playwright test",
     "db:validate": "pnpm --filter @chengta/database prisma validate",
-    "db:generate": "pnpm --filter @chengta/database prisma generate"
+    "db:generate": "pnpm --filter @chengta/database prisma generate",
+    "db:migrate:deploy": "pnpm --filter @chengta/database prisma migrate deploy",
+    "db:seed": "pnpm --filter @chengta/database db:seed"
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.10",

@@ -16,6 +16,8 @@ test("employee can log in, ask a finance question, and see citations", async ({ 
   await expect(page.getByText("AI回答")).toBeVisible();
   await expect(page.getByRole("heading", { name: "所需材料" })).toBeVisible();
   await expect(page.getByText("模拟财务制度")).toBeVisible();
+  await page.getByRole("button", { name: "查看原文" }).click();
+  await expect(page.getByLabel("资料原文")).toContainText("模拟资料正文");
   await expect(page.getByRole("button", { name: "已解决" })).toBeVisible();
   await expect(page.getByRole("button", { name: "未解决" })).toBeVisible();
   await page.getByRole("button", { name: "已解决" }).click();

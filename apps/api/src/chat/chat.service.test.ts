@@ -10,6 +10,10 @@ class FakeAiQuestionService {
     this.inputs.push(structuredClone(input));
     return { status: "no_evidence", citations: [] };
   }
+
+  async getDocument() {
+    return null;
+  }
 }
 
 const request = {

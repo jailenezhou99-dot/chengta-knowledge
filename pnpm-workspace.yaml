@@ -9,3 +9,4 @@ allowBuilds:
 
 minimumReleaseAgeExclude:
   - '@types/react-dom@19.2.5'
+  - '@aws-sdk/client-s3@3.1117.0'

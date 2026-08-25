@@ -3,7 +3,7 @@ import { Module } from "@nestjs/common";
 import { AuthController } from "./auth.controller.js";
 import { AuthService } from "./auth.service.js";
 import { SessionGuard } from "./session.guard.js";
-import { AUTH_PROVIDER, SESSION_TOKEN_SERVICE } from "./tokens.js";
+import { AUTH_PROVIDER, AUTH_RUNTIME_OPTIONS, SESSION_TOKEN_SERVICE } from "./tokens.js";
 
 function sessionSecret() {
   const configured = process.env.AUTH_SESSION_SECRET;
@@ -19,6 +19,13 @@ function sessionSecret() {
   providers: [
     { provide: AUTH_PROVIDER, useFactory: () => new DevAuthProvider() },
     { provide: SESSION_TOKEN_SERVICE, useFactory: () => new SessionTokenService(sessionSecret()) },
+    {
+      provide: AUTH_RUNTIME_OPTIONS,
+      useFactory: () => ({
+        nodeEnv: process.env.NODE_ENV ?? "development",
+        allowDevelopmentLogin: process.env.AUTH_ALLOW_DEV_LOGIN === "true",
+      }),
+    },
     AuthService,
     SessionGuard,
   ],

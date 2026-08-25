@@ -5,14 +5,19 @@ import {
   type UserContext,
 } from "@chengta/auth";
 import { ForbiddenException, Inject, Injectable, UnauthorizedException } from "@nestjs/common";
-import { AUTH_PROVIDER, SESSION_TOKEN_SERVICE } from "./tokens.js";
+import { AUTH_PROVIDER, AUTH_RUNTIME_OPTIONS, SESSION_TOKEN_SERVICE } from "./tokens.js";
+
+export interface AuthRuntimeOptions {
+  nodeEnv: string;
+  allowDevelopmentLogin: boolean;
+}
 
 @Injectable()
 export class AuthService {
   constructor(
     @Inject(AUTH_PROVIDER) private readonly provider: AuthProvider,
     @Inject(SESSION_TOKEN_SERVICE) private readonly tokens: SessionTokenService,
-    private readonly nodeEnv = process.env.NODE_ENV ?? "development",
+    @Inject(AUTH_RUNTIME_OPTIONS) private readonly options: AuthRuntimeOptions,
   ) {}
 
   async listDevelopmentUsers() {
@@ -48,7 +53,7 @@ export class AuthService {
   }
 
   private assertDevelopmentLoginEnabled() {
-    if (this.nodeEnv === "production") {
+    if (this.options.nodeEnv === "production" && !this.options.allowDevelopmentLogin) {
       throw new ForbiddenException("Development login is disabled in production");
     }
   }

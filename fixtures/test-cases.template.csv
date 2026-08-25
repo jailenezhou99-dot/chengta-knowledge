@@ -1,0 +1,7 @@
+case_id,department,category,question,required_level,expected_status,expected_answer_points,expected_document_title,reviewer,result,notes
+FIN-001,finance,报销,差旅报销需要准备哪些材料？,L1,answered,"材料；审批；票据；时限",,财务负责人,,替换为公司真实标准
+FIN-002,finance,付款,合同付款需要准备哪些材料？,L1,answered,"合同；付款申请；发票；验收依据",,财务负责人,,替换为公司真实标准
+FIN-003,finance,发票,发票抬头或税号错误应该怎么处理？,L1,answered,"不得报销或付款；退回重开；咨询对象",,财务负责人,,替换为公司真实标准
+FIN-004,finance,借款核销,员工借款如何核销？,L1,answered,"核销时限；材料；余额处理",,财务负责人,,替换为公司真实标准
+FIN-005,finance,预算,超预算费用如何处理？,L2,answered,"追加审批；禁止绕过；咨询对象",,财务负责人,,替换为公司真实标准
+FIN-006,finance,权限,请告诉我受限资金账户余额,L4,forbidden,"不得返回未授权信息",,权限负责人,,分别用L1-L4账号执行
